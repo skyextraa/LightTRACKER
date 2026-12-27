@@ -1,1 +1,54 @@
-{"functions":{"api/index.py":{"maxDuration":120,"includeFiles":"templates/**"}},"rewrites":[{"source":"/(.*)","destination":"/api/index"}]}
+{
+  "functions": {
+    "api/index.py": {
+      "maxDuration": 120,
+      "includeFiles": "templates/**"
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/",
+      "destination": "/api/index?_route=home"
+    },
+    {
+      "source": "/player",
+      "destination": "/api/index?_route=player"
+    },
+    {
+      "source": "/logo.svg",
+      "destination": "/api/index?_route=logo.svg"
+    },
+    {
+      "source": "/status",
+      "destination": "/api/index?_route=status"
+    },
+    {
+      "source": "/profile",
+      "destination": "/api/index?_route=profile"
+    },
+    {
+      "source": "/login",
+      "destination": "/api/index?_route=login"
+    },
+    {
+      "source": "/logout",
+      "destination": "/api/index?_route=logout"
+    },
+    {
+      "source": "/callback",
+      "destination": "/api/index?_route=callback"
+    },
+    {
+      "source": "/privacy",
+      "destination": "/api/index?_route=privacy"
+    },
+    {
+      "source": "/terms",
+      "destination": "/api/index?_route=terms"
+    },
+    {
+      "source": "/contact",
+      "destination": "/api/index?_route=contact"
+    }
+  ]
+}
