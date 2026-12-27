@@ -7,6 +7,11 @@ from flask import Flask, request, session, redirect, abort, jsonify, send_file, 
 app = Flask(__name__)
 env = os.getenv
 client, secret, key, callback = [env(x) for x in ('RIOT_CLIENT_ID','RIOT_CLIENT_SECRET','RIOT_API_KEY','RIOT_REDIRECT_URI')]
+# RIOT_API_KEY is reserved for the approved production key.
+app.config['MATCH_ACCESS']=env('RIOT_MATCH_ACCESS')=='1'
+def standings_enabled():
+    return bool(key or app.config.get('LOCAL_RIOT_TEST'))
+
 ready = bool(client and secret and key and callback and env('SESSION_SECRET'))
 app.secret_key = env('SESSION_SECRET') or secrets.token_hex(32)
 app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE='Lax',
@@ -54,7 +59,7 @@ def legal():
 
 @app.get('/status')
 def status():
-    return jsonify(ready=ready, player=session.get('player'))
+    return jsonify(ready=ready, player=session.get('player'),standings=standings_enabled(),matches=bool(ready and app.config['MATCH_ACCESS'] and session.get('match_consent')))
 
 @app.get('/profile')
 def profile():
@@ -92,7 +97,10 @@ def profile():
         row = query(c,'SELECT data FROM profiles WHERE uid=?',(uid,)).fetchone()
     if not row:
         return jsonify(error=missing),404
-    return jsonify(json.loads(row[0]))
+    data=json.loads(row[0])
+    if not app.config['MATCH_ACCESS'] or not data.get('matches'):
+        return jsonify(player=data['player'],region=data['region'],lookupOnly=True)
+    return jsonify(data)
 
 @app.post('/login')
 def login():
@@ -101,7 +109,7 @@ def login():
     publish=request.form.get('publish')=='yes'
     if not ready or remove==publish or (publish and shard not in ('na','eu','ap','kr','br','latam')):
         abort(400)
-    session.update(removing=remove,state=secrets.token_urlsafe(), region=shard, start=time.time())
+    session.update(match_opt_in=app.config['MATCH_ACCESS'] and request.form.get('stats')=='yes',removing=remove,state=secrets.token_urlsafe(), region=shard, start=time.time())
     return redirect('https://auth.riotgames.com/authorize?'+urlencode(dict(
         client_id=client, redirect_uri=callback,response_type='code',scope='openid',state=session['state'])))
 
@@ -131,8 +139,8 @@ def active_act(region):
 
 @app.get('/act')
 def act():
-    if not app.config.get('LOCAL_RIOT_TEST'):
-        abort(404)
+    if not standings_enabled():
+        return jsonify(demo=True)
     region=request.args.get('region','ap')
     if region not in REGIONS:
         abort(400)
@@ -147,7 +155,7 @@ def ladder():
     region=request.args.get('region','ap')
     if region not in REGIONS:
         abort(400)
-    if not ready and not app.config.get('LOCAL_RIOT_TEST'):
+    if not standings_enabled():
         return jsonify(demo=True)
     try:
         k='board-'+region
@@ -165,13 +173,15 @@ def ladder():
 @app.post('/session-matches')
 def session_matches():
     uid=session.get('uid')
-    if not ready or not uid or request.headers.get('X-Session')!='refresh':
+    if not app.config['MATCH_ACCESS'] or not ready or not session.get('match_consent') or not uid or request.headers.get('X-Session')!='refresh':
         abort(403)
     with connect() as c:
         row=query(c,'SELECT data FROM profiles WHERE uid=?',(uid,)).fetchone()
     if not row:
         abort(403)
     data=json.loads(row[0])
+    if not data.get('matches'):
+        abort(403)
     region=data['region']
     try:
         start=max(int(request.args['since']),int((time.time()-86400)*1000))
@@ -247,13 +257,17 @@ def sync(account,region):
             break
     if not matches:
         raise ValueError()
+    publish_profile(account,region,matches[::-1])
+
+def publish_profile(account,region,matches):
+    uid=account['puuid']
     tag=account['gameName']+'#'+account['tagLine']
-    data=dict(player=tag,matches=matches[::-1],region=region,updated=int(time.time()))
+    data=dict(player=tag,matches=matches,region=region,updated=int(time.time()))
     with connect() as c:
         query(c,'INSERT INTO profiles VALUES(?,?,?) ON CONFLICT(uid) DO UPDATE SET tag=excluded.tag,data=excluded.data',
                   (uid,tag.casefold(),json.dumps(data)))
     session.clear()
-    session.update(uid=uid,player=tag)
+    session.update(uid=uid,player=tag,match_consent=bool(matches))
 
 @app.get('/callback')
 def complete():
@@ -273,7 +287,10 @@ def complete():
                 query(c,'DELETE FROM profiles WHERE uid=?',(account['puuid'],))
             session.clear()
             return redirect('/contact?removed=1')
-        sync(account,session['region'])
+        if app.config['MATCH_ACCESS'] and session.get('match_opt_in'):
+            sync(account,session['region'])
+        else:
+            publish_profile(account,session['region'],[])
     except (requests.RequestException,ValueError,KeyError,TypeError,StopIteration,sqlite3.Error):
         return redirect('/?sync=failed')
     return redirect('/?mine=1')

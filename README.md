@@ -33,3 +33,8 @@ Windows launcher source is in windows/main.go. Build from the repository with Go
 Windows users with Python 3.11+ can run Test-Riot.cmd. On other systems install requirements.txt in a virtual environment and run python development.py. Use a fresh development key only in the hidden terminal prompt. Do not publish this server or forward its port. The key stays in process memory. Close the terminal to stop.
 
 At http://127.0.0.1:8770/ enter your own Name#Tag to test ACCOUNT-V1. The browser receives only the confirmed Riot ID. Use Ranks for the active Act, regional leaderboard, RR and wins. The Act is cached for one hour and standings for five minutes. Other stats remain demo or local imports. No RSO or match endpoint is enabled by this launcher. Public deployment and the hosted Windows shortcut never use this prompt.
+
+## Staged production access
+1. After Riot grants production access to content and ranked endpoints, set RIOT_API_KEY in Vercel Production only and redeploy. Never use a development key. /act and /ladder work independently of sign-in and the profile database.
+2. Add the RSO, session and database settings above for opt-in ACCOUNT-V1 profiles. A public lookup returns only the published Riot ID and selected region by default.
+3. Only after VAL-MATCH-V1 approval set RIOT_MATCH_ACCESS=1 and redeploy. Players must explicitly opt into stats during sign-in. Re-publishing without stats removes previous match summaries.

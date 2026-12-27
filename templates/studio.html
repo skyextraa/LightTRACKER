@@ -75,7 +75,7 @@ nav button{font-size:12px;padding:9px}#loginButton{max-width:120px;overflow:hidd
 <div class="row"><select id="region" aria-label="Region">
 <option value="ap">Asia Pacific</option><option value="na">North America</option><option value="eu">Europe</option><option value="kr">Korea</option><option value="br">Brazil</option><option value="latam">Latin America</option></select>
 <button id="reloadBoard">Refresh</button></div>
-{% if config.LOCAL_RIOT_TEST %}<p id="actInfo" style="overflow-wrap:anywhere;color:#baff80"></p>{% endif %}
+<p id="actInfo" style="overflow-wrap:anywhere;color:#baff80"></p>
 <p id="boardState"  role="status"></p>
 <div class="tiles" id="leaders"></div>
 <div class="scroll" id="standings"></div>
@@ -185,7 +185,7 @@ async function leaderboard(){
    const res=await fetch('/act?region='+region,options)
    const act=await res.json()
    if(seq!==boardRequest)return
-   byId('actInfo').textContent=res.ok?'Local test · '+act.name+' · '+act.id:act.error
+   byId('actInfo').textContent=res.ok?(act.demo?'Current Act · Awaiting production access':'Current Act · '+act.name+' · '+act.id):act.error
    if(!res.ok)throw Error()
   }
   const r=await fetch('/ladder?region='+region,options)

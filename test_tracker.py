@@ -3,6 +3,7 @@ from unittest.mock import patch
 import tracker
 
 class TrackerTest(unittest.TestCase):
+    @patch.dict(tracker.app.config, MATCH_ACCESS=True)
     def test_sync(self):
         with tempfile.TemporaryDirectory() as tmp, patch.object(tracker,'db',tmp+'/test.sqlite'), patch.object(tracker,'ready',True), patch.object(tracker,'url',None), patch.object(tracker.requests,'get') as get, patch.object(tracker.time,'sleep'):
             with tracker.connect() as db:
@@ -35,7 +36,7 @@ class TrackerTest(unittest.TestCase):
             get.return_value.status_code=200
             get.return_value.json.return_value={'puuid':'u'}
             with browser.session_transaction() as s:
-                s['uid']='u'
+                s['uid']='u';s['match_consent']=True
             browser.post('/logout',data={'remove':'yes'})
             self.assertEqual(browser.get(path).status_code,404)
 
@@ -57,6 +58,7 @@ class TrackerTest(unittest.TestCase):
             with tracker.connect() as db:
                 self.assertEqual(db.execute('SELECT uid FROM profiles').fetchall(),[('other',)])
 
+    @patch.object(tracker,'key','mock')
     def test_board(self):
         c=tracker.app.test_client()
         tracker.cache.clear()
@@ -69,16 +71,47 @@ class TrackerTest(unittest.TestCase):
             self.assertEqual(api.call_count,2)
             self.assertEqual(c.post('/session-matches').status_code,403)
         tracker.cache.clear()
+    @patch.dict(tracker.app.config, MATCH_ACCESS=True)
     def test_session(self):
         with tempfile.TemporaryDirectory() as tmp, patch.object(tracker,'db',tmp+'/test.sqlite'), patch.object(tracker,'ready',True), patch.object(tracker,'url',None), patch.object(tracker,'riot') as api:
             with tracker.connect() as db:
                 db.execute('CREATE TABLE profiles(uid TEXT PRIMARY KEY, tag TEXT UNIQUE,data TEXT)')
-                db.execute("""INSERT INTO profiles VALUES('u','a','{"region":"ap","player":"A"}')""")
+                db.execute("""INSERT INTO profiles VALUES('u','a','{"region":"ap","player":"A","matches":[{}]}')""")
             c=tracker.app.test_client()
             with c.session_transaction() as s:
-                s['uid']='u'
+                s['uid']='u';s['match_consent']=True
             now=int(tracker.time.time()*1000)
             api.side_effect=[dict(history=[dict(queueId='competitive',gameStartTimeMillis=now,matchId='m')]),
                 dict(matchInfo=dict(isCompleted=False))]
             res=c.post('/session-matches?since='+str(now-1),headers={'X-Session':'refresh'})
             self.assertEqual(res.json['matches'],[])
+
+    @patch.object(tracker,'ready',False)
+    @patch.object(tracker,'key','mock')
+    def test_standings_without_signin(self):
+        tracker.cache.clear()
+        c=tracker.app.test_client()
+        with patch.object(tracker,'riot') as api:
+            api.side_effect=[dict(acts=[dict(type='act',name='Act VI',id='abc',isActive=True)]),dict(players=[])]
+            self.assertEqual(c.get('/act').json['id'],'abc')
+            self.assertEqual(c.get('/ladder').json['act'],'Act VI')
+            self.assertEqual(c.get('/profile?id=A%23B').status_code,503)
+            self.assertEqual(api.call_count,2)
+        tracker.cache.clear()
+
+    @patch.dict(tracker.app.config,MATCH_ACCESS=False)
+    @patch.object(tracker,'ready',True)
+    def test_account_only(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(tracker,'db',tmp+'/test.sqlite'), patch.object(tracker,'url',None), patch.object(tracker.requests,'get') as get, patch.object(tracker.requests,'post') as post, patch.object(tracker,'riot') as api:
+            with tracker.connect() as db:
+                db.execute('CREATE TABLE profiles(uid TEXT PRIMARY KEY,tag TEXT UNIQUE,data TEXT)')
+            c=tracker.app.test_client()
+            c.post('/login',data=dict(region='ap',publish='yes',stats='yes'))
+            with c.session_transaction() as s:
+                state=s['state']
+            post.return_value.json.return_value={'access_token':'mock'}
+            get.return_value.json.return_value=dict(puuid='u',gameName='A',tagLine='B')
+            c.get('/callback',query_string=dict(state=state,code='example'))
+            self.assertEqual(c.get('/profile?id=A%23B').json,dict(player='A#B',region='ap',lookupOnly=True))
+            self.assertEqual(c.post('/session-matches',headers={'X-Session':'refresh'}).status_code,403)
+            api.assert_not_called()
