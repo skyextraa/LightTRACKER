@@ -102,7 +102,9 @@ nav button{font-size:12px;padding:9px}#loginButton{max-width:120px;overflow:hidd
 </dialog>
 <script>
 const byId=id=>document.getElementById(id)
-const reduced=()=>document.body.classList.contains('eco')||matchMedia('(prefers-reduced-motion: reduce)').matches
+let motionChoice=null
+try{motionChoice=localStorage.ksMotion}catch{}
+const reduced=()=>document.body.classList.contains('eco')||motionChoice==='pause'||(motionChoice!=='play'&&matchMedia('(prefers-reduced-motion: reduce)').matches)
 function tiles(id,items){
  const box=byId(id);box.replaceChildren()
  items.forEach(([title,value],i)=>{

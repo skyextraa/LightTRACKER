@@ -3,10 +3,10 @@
 *{box-sizing:border-box}body{margin:0;background:#101316;color:#f6f7fa;font:15px Arial,sans-serif;--green:#c1fa78;--muted:#a1abb6}header{border-bottom:1px solid #292e35}nav,main{width:min(1120px,93%);margin:auto}nav,.row,.tabs{display:flex;align-items:center;gap:12px}nav{height:76px}strong{font-size:19px;font-weight:1000;font-style:italic;letter-spacing:-.8px}i,em{color:var(--green);font-style:normal}button,select,input{font:inherit;color:inherit;background:#20252b;border:1px solid #363b40;border-radius:9px;padding:10px 15px;cursor:pointer}button:hover,select:hover{border-color:var(--green)}button{font-size:14px;font-weight:bold}.push{margin-left:auto}.primary,.active{background:var(--green);color:#141b12;border-color:transparent}main{padding:32px 0}h1,h2,p{margin:0}h1{font-size:29px;letter-spacing:-1px}small,p,footer{color:var(--muted);font-size:14px;line-height:1.6}p{margin-top:5px}.tabs{gap:4px}.tabs button{padding:8px 13px}.hero,article,dialog{border:1px solid #30363c;border-radius:18px;background:#191d22;padding:24px}.hero{position:relative;overflow:hidden;margin:22px 0 16px;padding:32px;background:#152423;isolation:isolate}canvas{position:absolute;right:0;top:0;height:100%;width:75%;image-rendering:pixelated;z-index:-2}.hero:after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#152423 25%,transparent 69%);z-index:-1}.label{font:bold 13px monospace;letter-spacing:2px;color:var(--green)}#score{font-size:92px;letter-spacing:-6px;line-height:1.15}#about{border:1px solid #829490;color:white;background:transparent;padding:0;width:20px;height:20px;border-radius:50%}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}h2{font-size:18px;letter-spacing:-.4px}.number{font-size:34px;margin:14px 0 10px;font-weight:bold}small{font-weight:400}progress{appearance:none;width:100%;height:6px;margin-top:15px;border:0}progress::-webkit-progress-bar{background:#353940;border-radius:6px}progress::-webkit-progress-value{background:var(--c);border-radius:6px}.panel{margin-top:16px}#chart{height:145px;display:flex;align-items:end;gap:1%;margin:18px 0 8px;background:repeating-linear-gradient(#30353a 0 1px,transparent 1px 25%);border-bottom:1px solid #343940}#chart button{padding:0;border:0;background:#92be69;flex:1;border-radius:4px 4px 0 0}#chart button:hover,#chart button.chosen{background:var(--green)}.scroll{overflow:auto}table{width:100%;text-align:left;white-space:nowrap;border-collapse:collapse}td,th{padding:15px 12px;border-bottom:1px solid #30363c}th{color:var(--muted);font-size:13px}dialog{color:white;width:min(500px,95%)}dialog::backdrop{background:#000a}dialog p,footer{margin:18px 0}a{color:var(--green)}input{width:100%} @media(max-width:700px){.grid{grid-template-columns:1fr;gap:8px}.row,nav{flex-wrap:wrap}nav{height:auto;padding:14px 0}nav small{display:none}article,.hero{padding:16px}canvas{width:100%;right:-16%}.hero:after{background:linear-gradient(90deg,#152423 5%,transparent 85%)}#score{font-size:68px}.hero p{text-shadow:0 1px 4px black;color:white}.tabs{margin-left:0}strong{font-size:16px}button{padding:8px}}
 </style>
 <style>
-body{background:#0b0b11;--green:#baff80}header{position:relative;z-index:2;background:#0b0b11;border:0}nav{width:92%}nav strong{margin-right:auto}nav button{border-radius:30px}#landing{position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(#0b0b11,#222039 58%,#764a59);min-height:545px;padding:80px 6% 95px}#art{position:absolute;right:0;bottom:0;width:100%;height:100%;z-index:-1}#landing h1{font-size:clamp(46px,5.7vw,90px);letter-spacing:-.06em;line-height:.99;font-weight:1000;margin:18px 0}#landing p{color:#d4cfde;font-size:17px}#lookup{display:flex;align-items:center;max-width:min(520px,48vw);border:1px solid #ffffff52;background:#101016ef;border-radius:50px;padding:7px 7px 7px 24px;margin:25px 0 13px;gap:12px}#lookup input{min-width:0;background:none;border:none;border-left:1px solid #555;border-radius:0;cursor:text}#lookup b{white-space:nowrap}#lookup button{font-size:24px;border-radius:50%;width:52px;flex-shrink:0}.link{background:none;border:none;padding:4px 7px;color:#e1dcec}.link:hover{color:var(--green)}#notice{display:block;color:#ffd5bb;background:#111119;width:fit-content}#ranks{margin-top:20px}#ranks b{display:block;margin-top:6px;font-size:21px}article{background:#17171f;border-color:#2b2b35;transition:transform .3s}article:hover{transform:translateY(-3px)}#chart button{animation:grow .7s both;transform-origin:bottom}#moon{animation:float 7s ease-in-out infinite}#orbit{transform-origin:925px 198px;animation:spin 42s linear infinite}.star{animation:shine 3s ease-in-out infinite alternate}.intro,.hero,.grid{animation:rise .65s both}#landing .label{color:#ccbcff}button{transition:transform .2s}button:hover{transform:scale(1.04)}#account form{margin-top:20px}#account input{width:auto}#account button{margin:6px 0}
+body{background:#0b0b11;--green:#baff80}header{position:relative;z-index:2;background:#0b0b11;border:0}nav{width:92%}nav strong{margin-right:auto}nav button{border-radius:30px}#landing{position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(#0b0b11,#222039 58%,#764a59);min-height:545px;padding:80px 6% 95px}#art{position:absolute;right:0;bottom:0;width:100%;height:100%;z-index:-1}#landing h1{font-size:clamp(46px,5.7vw,90px);letter-spacing:-.06em;line-height:.99;font-weight:1000;margin:18px 0}#landing p{color:#d4cfde;font-size:17px}#lookup{display:flex;align-items:center;max-width:min(520px,48vw);border:1px solid #ffffff52;background:#101016ef;border-radius:50px;padding:7px 7px 7px 24px;margin:25px 0 13px;gap:12px}#lookup input{min-width:0;background:none;border:none;border-left:1px solid #555;border-radius:0;cursor:text}#lookup b{white-space:nowrap}#lookup button{font-size:24px;border-radius:50%;width:52px;flex-shrink:0}.link{background:none;border:none;padding:4px 7px;color:#e1dcec}.link:hover{color:var(--green)}#notice{display:block;color:#ffd5bb;background:#111119;width:fit-content}#ranks{margin-top:20px}#ranks b{display:block;margin-top:6px;font-size:21px}article{background:#17171f;border-color:#2b2b35;transition:transform .3s}article:hover{transform:translateY(-3px)}#chart button{animation:grow .7s both;transform-origin:bottom}#moon{animation:float 7s ease-in-out infinite}#orbit{transform-origin:925px 198px;animation:spin 14s linear infinite}.star{animation:shine 3s ease-in-out infinite alternate}.intro,.hero,.grid{animation:rise .65s both}#landing .label{color:#ccbcff}button{transition:transform .2s}button:hover{transform:scale(1.04)}#account form{margin-top:20px}#account input{width:auto}#account button{margin:6px 0}
 @keyframes float{50%{transform:translateY(-9px)}}@keyframes spin{to{transform:rotate(360deg)}}@keyframes shine{from{opacity:.15}to{opacity:1}}@keyframes grow{from{transform:scaleY(0)}}@keyframes rise{from{opacity:0;transform:translateY(15px)}}
 @media(max-width:760px){ #landing{padding:35px 5% 265px}#art{height:325px;width:730px;right:-68px}#lookup{max-width:100%}nav .link{display:none}#landing p{font-size:15px}#landing h1{font-size:12vw}#ranks{grid-template-columns:1fr 1fr}#ranks article:last-child{grid-column:1/-1}}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+body.still *,body.still *::before,body.still *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 </style>
 <link rel="icon" href="/logo.svg">
 <style>
@@ -15,13 +15,13 @@ body{background:#0b0b11;--green:#baff80}header{position:relative;z-index:2;backg
 #result{max-width:1120px;margin:35px auto;padding:0 4%;font-size:18px}
 #result a{display:inline-block;margin-bottom:16px}
 [hidden]{display:none!important}
-@media(prefers-reduced-motion:no-preference){
-.mist{animation:mist 32s linear infinite alternate}
+@media all{
+.mist{animation:mist 16s linear infinite alternate}
 .back{animation-direction:alternate-reverse;animation-duration:24s}
 .low{animation-duration:19s}
 .floatRock{animation:bob 6s ease-in-out infinite}
 .far{animation-delay:-3s;animation-duration:8s}
-.fly{animation:cross 17s linear infinite;animation-delay:-8s}
+.fly{animation:cross 10s linear infinite;animation-delay:-8s}
 .flap{animation:flap .72s infinite alternate ease-in-out}
 .brand img{animation:pop .6s both}
 @keyframes mist{from{transform:translateX(-85px)}to{transform:translateX(110px)}}
@@ -30,15 +30,16 @@ body{background:#0b0b11;--green:#baff80}header{position:relative;z-index:2;backg
 @keyframes flap{to{transform:scaleY(-.48)}}
 @keyframes pop{from{transform:scale(.45) rotate(-18deg);opacity:0}70%{transform:scale(1.1)}}
 }
-@media(prefers-reduced-motion:reduce){.fly{transform:translateX(862px)}}
+body.still .fly{transform:translateX(862px)}
 </style>
 {% include 'studio.html' %}
 <header><nav><a class=brand href="/"><img src="/logo.svg" width=52 height=52 alt=""><strong>Kawai<i>Stats</i></strong></a><button class=link onclick="jump()">Stats</button><button onclick="tool('board')">Ranks</button><button onclick="tool('sessionView')">Session</button><button class=link onclick="info.showModal()">Kawai Score</button><button class=link onclick="box.showModal()">Import</button><button id=loginButton class=primary onclick="account.showModal()">Sign in</button></nav></header>
 <section id=landing>
+<button id="motionToggle" type="button">Play animation</button>
 <svg id=art viewBox="0 0 1200 545" preserveAspectRatio="none" aria-hidden="true">
 <defs><radialGradient id=halo><stop stop-color="#ffc9b6" stop-opacity=".42"/><stop offset="1" stop-color="#e89ebe" stop-opacity="0"/></radialGradient><linearGradient id=orb x2="0" y2="1"><stop stop-color="#fff9db"/><stop offset="1" stop-color="#ffa487"/></linearGradient></defs>
 <g id=stars></g>
-<g id=moon><circle cx="925" cy="198" r="258" fill="url(#halo)"/><circle cx="925" cy="198" r="120" fill="url(#orb)"/><g id=orbit fill="none" stroke="#fff4de70"><circle cx="925" cy="198" r="147" stroke-dasharray="320 50 140 90"/><circle cx="925" cy="198" r="165" stroke-dasharray="100 400 20"/><circle cx="1072" cy="198" r="5" fill="#fff"/></g></g>
+<g id=moon><circle cx="925" cy="198" r="258" fill="url(#halo)"/><circle cx="925" cy="198" r="120" fill="url(#orb)"/><g id=orbit fill="none" stroke="#fff4de70"><circle cx="925" cy="198" r="147" stroke-dasharray="320 50 140 90"/><circle cx="925" cy="198" r="165" stroke-dasharray="100 400 20"/><circle class="orbitDot" cx="1072" cy="198" r="5" fill="#fff"/></g></g>
 {% include 'sky.html' %}
 <g id=hills></g>
 <g fill="#0b0b11"><path d="M870 307Q849 242 893 210L883 163 914 182Q929 178 945 182L973 161 964 213Q978 231 951 245L967 310Z"/><path d="M880 298C802 323 837 243 785 275" stroke="#0b0b11" stroke-width="18" fill="none" stroke-linecap="round"/></g>
@@ -235,11 +236,23 @@ else render()
 const motionPreference=matchMedia('(prefers-reduced-motion: reduce)')
 function syncMotion(){
  const art=document.querySelector('#art')
+ const off=reduced()
+ document.body.classList.toggle('still',off)
+ $('motionToggle').textContent=off?'▶  Play animation':'Ⅱ  Pause animation'
+ $('motionToggle').title=off?'Enable motion and turn off Eco mode':'Stop the background and button animation'
+
  document.body.classList.toggle('asleep',document.hidden)
  if(reduced() || document.hidden)art.pauseAnimations()
  else art.unpauseAnimations()
 }
-motionPreference.addEventListener('change',syncMotion)
+motionPreference.addEventListener('change',()=>{motionChoice=null;syncMotion()})
+$('motionToggle').onclick=()=>{
+ const play=reduced()
+ motionChoice=play?'play':'pause'
+ if(play&&document.body.classList.contains('eco'))eco(false)
+ syncMotion()
+ try{localStorage.ksMotion=motionChoice;if(play)localStorage.ksEco='no'}catch{}
+}
 document.addEventListener('visibilitychange',syncMotion)
 syncMotion()
 </script>
