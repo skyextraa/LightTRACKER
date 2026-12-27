@@ -15,6 +15,22 @@ body{background:#0b0b11;--green:#baff80}header{position:relative;z-index:2;backg
 #result{max-width:1120px;margin:35px auto;padding:0 4%;font-size:18px}
 #result a{display:inline-block;margin-bottom:16px}
 [hidden]{display:none!important}
+@media(prefers-reduced-motion:no-preference){
+.mist{animation:mist 32s linear infinite alternate}
+.back{animation-direction:alternate-reverse;animation-duration:24s}
+.low{animation-duration:19s}
+.floatRock{animation:bob 6s ease-in-out infinite}
+.far{animation-delay:-3s;animation-duration:8s}
+.fly{animation:cross 17s linear infinite;animation-delay:-8s}
+.flap{animation:flap .72s infinite alternate ease-in-out}
+.brand img{animation:pop .6s both}
+@keyframes mist{from{transform:translateX(-85px)}to{transform:translateX(110px)}}
+@keyframes bob{50%{transform:translateY(-17px)}}
+@keyframes cross{0%{transform:translate(560px,55px);opacity:0}16%,90%{opacity:1}100%{transform:translate(1290px,-65px);opacity:0}}
+@keyframes flap{to{transform:scaleY(-.48)}}
+@keyframes pop{from{transform:scale(.45) rotate(-18deg);opacity:0}70%{transform:scale(1.1)}}
+}
+@media(prefers-reduced-motion:reduce){.fly{transform:translateX(862px)}}
 </style>
 <header><nav><a class=brand href="/"><img src="/logo.svg" width=44 height=44 alt=""><strong>Kawai<i>Stats</i></strong></a><button class=link onclick="jump()">Stats</button><button class=link onclick="info.showModal()">Kawai Score</button><button class=link onclick="box.showModal()">Import</button><button id=loginButton class=primary onclick="account.showModal()">Sign in ↗</button></nav></header>
 <section id=landing>
@@ -22,6 +38,7 @@ body{background:#0b0b11;--green:#baff80}header{position:relative;z-index:2;backg
 <defs><radialGradient id=halo><stop stop-color="#ffc9b6" stop-opacity=".42"/><stop offset="1" stop-color="#e89ebe" stop-opacity="0"/></radialGradient><linearGradient id=orb x2="0" y2="1"><stop stop-color="#fff9db"/><stop offset="1" stop-color="#ffa487"/></linearGradient></defs>
 <g id=stars></g>
 <g id=moon><circle cx="925" cy="198" r="258" fill="url(#halo)"/><circle cx="925" cy="198" r="120" fill="url(#orb)"/><g id=orbit fill="none" stroke="#fff4de70"><circle cx="925" cy="198" r="147" stroke-dasharray="320 50 140 90"/><circle cx="925" cy="198" r="165" stroke-dasharray="100 400 20"/><circle cx="1072" cy="198" r="5" fill="#fff"/></g></g>
+{% include 'sky.html' %}
 <g id=hills></g>
 <g fill="#0b0b11"><path d="M870 307Q849 242 893 210L883 163 914 182Q929 178 945 182L973 161 964 213Q978 231 951 245L967 310Z"/><path d="M880 298C802 323 837 243 785 275" stroke="#0b0b11" stroke-width="18" fill="none" stroke-linecap="round"/></g>
 <path fill="#baff80" d="M905 205l14 4-2 4q-9 2-12-8M951 205l-14 4 2 4q9 2 12-8"/>
@@ -164,4 +181,16 @@ if(s.player){me=s.player;$('manage').hidden=false;$('loginButton').textContent=m
 if(location.search.includes('failed'))$('notice').textContent='Sync failed. Check region and competitive history or retry later.'
 if(location.pathname==='/player')playerPage()
 else render()
+</script>
+
+<script>
+const motionPreference=matchMedia('(prefers-reduced-motion: reduce)')
+function syncMotion(){
+ const art=document.querySelector('#art')
+ if(motionPreference.matches || document.hidden)art.pauseAnimations()
+ else art.unpauseAnimations()
+}
+motionPreference.addEventListener('change',syncMotion)
+document.addEventListener('visibilitychange',syncMotion)
+syncMotion()
 </script>
