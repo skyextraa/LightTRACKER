@@ -31,6 +31,10 @@ def protect(r):
     r.headers.update({'Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Frame-Options':'DENY'})
     return r
 
+@app.get('/riot.txt')
+def riot_verification():
+    return send_file('templates/riot.txt', mimetype='text/plain')
+
 @app.get('/logo.svg')
 def logo():
     return send_file('templates/logo.svg', mimetype='image/svg+xml')

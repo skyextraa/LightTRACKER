@@ -6,6 +6,7 @@
     }
   },
   "rewrites": [
+    {"source": "/riot.txt", "destination": "/api/index?_route=riot.txt"},
     {
       "source": "/",
       "destination": "/api/index?_route=home"
