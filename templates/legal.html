@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{{ title }} · LightSTATS</title><link rel="icon" href="/logo.svg">
+<title>{{ title }} · KawaiStats</title><link rel="icon" href="/logo.svg">
 <style>
 body{background:#0b0b11;color:#cdcdd9;margin:0;font:17px/1.65 Arial,sans-serif}
 main{width:min(720px,90%);margin:40px auto 80px}
@@ -9,7 +9,7 @@ h1{font-size:clamp(36px,6vw,60px);letter-spacing:-.05em;margin:44px 0 20px}h2{fo
 button{background:#baff80;color:#111;border:none;padding:13px 20px;border-radius:22px;font-weight:bold;cursor:pointer}
 aside{padding:20px;background:#191922;border-radius:16px;margin:24px 0}
 </style>
-<main><a class="brand" href="/"><img alt="" width="42" src="/logo.svg">LightSTATS</a>
+<main><a class="brand" href="/"><img alt="" width="42" src="/logo.svg">KawaiStats</a>
 <h1>{{ title }}</h1>
 {% if page=='privacy' %}
 <p>You can <a href="/player?demo=0">try the demo</a> without an account. The sample profiles use fictional match data.</p>
@@ -23,7 +23,7 @@ aside{padding:20px;background:#191922;border-radius:16px;margin:24px 0}
 <p>The hosted service uses its hosting and database providers to process requests and store profiles. They may retain technical logs or backups under their own policies. A local installation uses its configured database. Signing out leaves your public profile in place. Publishing again refreshes it.</p>
 <p>We keep your profile until you delete it. <a href="/contact#remove">Remove your profile</a> to delete the active database record. This cannot erase copies others already saved. <a href="/contact">Contact us</a> with questions.</p>
 {% elif page=='terms' %}
-<p>Use LightSTATS for personal review of completed VALORANT matches. By using the service you agree to these terms and the <a href="/privacy">Privacy Policy</a>.</p>
+<p>Use KawaiStats for personal review of completed VALORANT matches. By using the service you agree to these terms and the <a href="/privacy">Privacy Policy</a>.</p>
 <h2>Accounts and fair play</h2>
 <p>Link only an account you own. Import only data you have permission to use. Follow <a href="https://www.riotgames.com/en/terms-of-service">Riot’s Terms of Service</a>. Do not use the service for opponent scouting, harassment, scraping, circumventing privacy controls or gaining a live competitive advantage.</p>
 <h2>How to read your stats</h2>
@@ -37,7 +37,7 @@ aside{padding:20px;background:#191922;border-radius:16px;margin:24px 0}
 <h2 id="remove">Remove your public profile</h2>
 {% if request.args.get('removed')=='1' %}<p role="status">Removal complete. No public profile remains for the verified account.</p>
 {% elif ready %}
-<p>Verify ownership through Riot. This permanently deletes your saved LightSTATS profile and signs you out. It does not publish or refresh any stats or change your Riot account.</p>
+<p>Verify ownership through Riot. This permanently deletes your saved KawaiStats profile and signs you out. It does not publish or refresh any stats or change your Riot account.</p>
 <form action="/login" method="post"><p><label><input type="checkbox" name="remove" value="yes" required> I want to delete my public profile.</label></p><button>Verify with Riot and delete</button></form>
 {% else %}<p>Riot verification is unavailable on this installation. If you shared a profile, use the installation where you published it. If you are still signed in there, open your account menu and choose Delete public profile.</p>{% endif %}
 <h2>Clear local imports</h2><p>Open the <a href="/">home dashboard</a> and choose Return to demo, or clear this site’s storage in your browser.</p>

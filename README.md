@@ -1,4 +1,4 @@
-# LightSTATS
+# KawaiStats
 
 Post-match VALORANT training dashboard. Try Kumo#001 or Luna#EU without credentials. No game hooks or in-game scouting.
 
