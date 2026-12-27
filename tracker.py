@@ -47,7 +47,7 @@ def logo():
 @app.get('/player')
 @app.get('/')
 def home():
-    return render_template('index.html')
+    return render_template('index.html',guest_ready=ready or app.config.get('LOCAL_RIOT_TEST'))
 
 @app.get('/privacy')
 @app.get('/terms')
@@ -68,15 +68,21 @@ def profile():
             '/' in part or part in ('.','..') for part in (name,tag)):
         return jsonify(error='Enter a Riot ID in Name#Tag format.'),400
     local=app.config.get('LOCAL_RIOT_TEST',False)
+    region=request.args.get('region','auto')
+    if region!='auto' and region not in REGIONS:
+        return jsonify(error='Unknown region.'),400
+    cluster={'ap':'asia','kr':'asia','eu':'europe'}.get(region,'americas')
+    if local and region=='auto':
+        cluster='asia'
     if not ready and not local:
-        return jsonify(error='Riot search is offline. The server needs Riot credentials and a profile database.'),503
+        return jsonify(error='Real player lookup is awaiting Riot access. You can explore a demo without signing in.'),503
     path = '/'.join(quote(part,safe='') for part in (name,tag))
     missing = 'No public profile found. Check the spelling or ask the player to opt in.'
     if local:
         missing='Riot ID not found. Check the name and tag.'
     try:
         response = requests.get(
-            ('https://asia' if local else 'https://americas')+'.api.riotgames.com/riot/account/v1/accounts/by-riot-id/'+path,
+            f'https://{cluster}.api.riotgames.com/riot/account/v1/accounts/by-riot-id/'+path,
             headers={'X-Riot-Token':key}, timeout=8)
         if local and response.status_code in (401,403):
             return jsonify(error='Key expired or access denied. Restart the test with a fresh key.'),response.status_code
@@ -98,6 +104,8 @@ def profile():
     if not row:
         return jsonify(error=missing),404
     data=json.loads(row[0])
+    if region!='auto' and data.get('region')!=region:
+        return jsonify(error='No public profile in this region. Try All or check the Riot ID.'),404
     if not app.config['MATCH_ACCESS'] or not data.get('matches'):
         return jsonify(player=data['player'],region=data['region'],lookupOnly=True)
     return jsonify(data)

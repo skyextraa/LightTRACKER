@@ -1,0 +1,28 @@
+<style>
+#lookup #shard{flex:none;width:93px;padding:10px 4px;border:0;background:#15151d;color:var(--green);font-weight:bold;font-size:14px}
+#lookup:focus-within{border-color:#baff80;box-shadow:0 0 16px #abfd7433}
+#lookup input{flex:1}
+#guestHelp{display:block;max-width:490px;color:#ebe7f3;font-size:14px;margin-bottom:6px}
+#landing .intro{position:relative}
+#landing .aurora{position:absolute;pointer-events:none;z-index:-2;inset:0 -40%;background:linear-gradient(116deg,transparent 30%,#805eff33 43%,#7fffd42b 49%,transparent 65%);mask-image:linear-gradient(black,transparent 84%)}
+#landing:before{content:"";position:absolute;width:46%;height:76%;left:35%;top:-4%;background:radial-gradient(ellipse,#a885ff30,transparent 68%);pointer-events:none;z-index:-1}
+#landing .meteor{position:absolute;z-index:-1;top:6%;left:58%;width:100px;height:2px;border-radius:100%;background:linear-gradient(90deg,#fff6d6,transparent);pointer-events:none;opacity:0}
+#landing .meteor.second{top:12%;left:96%;width:70px;animation-delay:-4s}
+@media(prefers-reduced-motion:no-preference){
+#landing .aurora{animation:aurora 14s ease-in-out infinite alternate}
+@keyframes aurora{from{transform:translateX(-22%)}to{transform:translateX(22%)}}
+#landing .aurora{position:absolute;pointer-events:none;z-index:-2;inset:0 -40%;background:linear-gradient(116deg,transparent 30%,#805eff33 43%,#7fffd42b 49%,transparent 65%);mask-image:linear-gradient(black,transparent 84%)}
+#landing:before{animation:skyLight 12s ease-in-out infinite alternate}
+#landing .meteor{animation:shoot 9s ease-out infinite}
+#lookup .primary,#loginButton{position:relative;isolation:isolate;animation:lightUp 3.6s ease-in-out infinite}
+#loginButton{animation-delay:-1.8s}
+#lookup .primary:is(:hover,:focus-visible),#loginButton:is(:hover,:focus-visible),#tools button:hover,nav button:hover{animation:none;box-shadow:0 0 8px #baff80aa,0 0 26px #aaff7066}
+@keyframes lightUp{0%,100%{box-shadow:0 0 5px #baff8044}50%{box-shadow:0 0 12px #baff8088,0 0 25px #aaff7033}}
+@keyframes skyLight{to{transform:translate(20%,15%) scale(1.2)}}
+@keyframes shoot{0%{transform:translate(0,0) rotate(-29deg);opacity:0}4%{opacity:.9}13%,100%{transform:translate(-300px,166px) rotate(-29deg);opacity:0}}
+}
+body.asleep #landing:before{animation-play-state:paused}
+@media(max-width:550px){ #lookup #shard{width:76px;font-size:12px}#lookup{gap:5px}#lookup input{font-size:16px}#guestHelp{font-size:13px}}
+@media(max-width:760px){body:not(.eco) #landing{padding-bottom:304px}}
+</style>
+<span class="aurora" aria-hidden="true"></span><span class="meteor" aria-hidden="true"></span><span class="meteor second" aria-hidden="true"></span>

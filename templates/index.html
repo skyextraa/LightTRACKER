@@ -49,10 +49,11 @@ body{background:#0b0b11;--green:#baff80}header{position:relative;z-index:2;backg
 <path stroke="#f5cebc" fill="none" d="M0 501L280 486 447 472 577 444 625 412 670 421 710 387 752 386 803 336 849 329 857 305 949 299 990 310 1011 362 1044 375 1107 482 1200 500"/>
 <path fill="#17151f" d="M872 320L832 454 866 402 854 501 921 313ZM986 323L1016 485 1009 395 1061 445 1039 382Z"/>
 </svg>
+{% include 'guest.html' %}
 <div class=intro><span class=label>✦ &nbsp; VALORANT PERFORMANCE</span><h1>Find your<br> Kawai <i>Score.</i></h1><p>Track your aim, opening kills and consistency.</p>
 {% if config.LOCAL_RIOT_TEST %}<p style="color:#baff80">Local API test · Check your own Riot ID</p>{% endif %}
-<form id=lookup action="/player" target="_blank" rel="noopener"><input type=hidden name=source value=riot><b>Riot ID</b><input id=tag name=id pattern="[^#]+#[^#]+" title="Name#Tag" placeholder="Name#Tag" aria-label="Riot ID" required maxlength=40><button class=primary aria-label="Search">→</button></form>
-<small>Try a demo</small> <button class=link onclick="openDemo(0)">Kumo#001</button><button class=link onclick="openDemo(1)">Luna#EU</button><small id=notice role=status></small></div></section>
+<form id=lookup action="/player" target="_blank" rel="noopener"><input type=hidden name=source value=riot><select name="region" id="shard" aria-label="Search region" title="Search region"><option value="auto">All</option><option value="ap">AP</option><option value="eu">EU</option><option value="na">NA</option><option value="kr">KR</option><option value="br">BR</option><option value="latam">LATAM</option></select><input id=tag aria-describedby="guestHelp" name=id pattern="[^#]+#[^#]+" title="Name#Tag" placeholder="Riot ID · Name#Tag" aria-label="Riot ID" required maxlength=40><button class=primary aria-label="Search">→</button></form>
+<small id="guestHelp">No sign-in needed. {% if guest_ready %}Search shared profiles by Riot ID.{% else %}Real profiles await Riot access. Try a demo ID below.{% endif %}</small><small>Try a demo</small> <button class=link onclick="openDemo(0)">Kumo#001</button><button class=link onclick="openDemo(1)">Luna#EU</button><small id=notice role=status></small></div></section>
 <dialog id=account><button style="float:right" onclick="account.close()">Close</button><h2>Riot account</h2><p id=availability>Riot Sign On requires a configured Python server and Riot approval. Try a demo profile below the search box.</p>
 <p><a href="/privacy">Privacy Policy</a> · <a href="/terms">Terms of Service</a> · <a href="/contact">Support</a></p>
 <form method=post action="/login" id=oauth hidden><select name=region aria-label=Region><option>na</option><option>eu</option><option>ap</option><option>kr</option><option>br</option><option>latam</option></select><p><label><input type=checkbox required name=publish value=yes> Publish my Riot ID and selected region on KawaiStats. This replaces my existing profile.</label></p>{% if config.MATCH_ACCESS %}<p><label><input type=checkbox name=stats value=yes> Also publish my recent competitive stats and allow completed-match session tracking.</label></p>{% endif %}<p><label>Leaving stats disabled removes previously published match summaries.</label></p><button class=primary>Continue with Riot ↗</button></form>
@@ -163,6 +164,19 @@ if(!reduced())$('score').animate([{opacity:0,transform:'translateY(15px)'},{opac
 function jump(){document.querySelector('main').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})}
 function showPlayer(p){profile=p;n=25;$('notice').textContent='';render();jump()}
 let me
+const shard=$('shard')
+const options=[...shard.options].map(o=>o.value)
+const requested=new URLSearchParams(location.search).get('region')
+let remembered='auto'
+try{remembered=localStorage.ksRegion||'auto'}catch{}
+shard.value=options.includes(requested)?requested:options.includes(remembered)?remembered:'auto'
+function updateShard(){
+ $('region').value=shard.value==='auto'?'ap':shard.value
+ if(shard.value!=='auto')document.querySelector('#oauth select').value=shard.value
+}
+updateShard()
+shard.onchange=()=>{updateShard();try{localStorage.ksRegion=shard.value}catch{}}
+$('lookup').addEventListener('submit',()=>{$('tag').value=$('tag').value.trim()})
 function openDemo(i){window.open('/player?demo='+i,'_blank','noopener')}
 function searchPlayer(id){location.assign('/player?id='+encodeURIComponent(id))}
 async function playerPage(){
@@ -174,10 +188,21 @@ async function playerPage(){
  document.querySelectorAll('nav .link').forEach(b=>b.hidden=true)
  $('message').textContent='Looking up Riot ID…'
  try{
-  if(params.has('id')){
-   const response=await fetch('/profile?id='+encodeURIComponent(params.get('id')),{headers:{'X-Kawai':'dashboard'}})
+  const id=(params.get('id')||'').trim()
+  const demoIndex=[sample,luna].findIndex(p=>p.player.toLowerCase()===id.toLowerCase())
+  if(params.get('source')==='riot' && demoIndex>=0 && {{ 'false' if guest_ready else 'true' }}){
+   profile=[sample,luna][demoIndex]
+  }else if(params.has('id')){
+   const response=await fetch('/profile?id='+encodeURIComponent(id)+'&region='+encodeURIComponent(options.includes(requested)?requested:'auto'),{headers:{'X-Kawai':'dashboard'}})
    const data=await response.json()
-   if(!response.ok){$('message').textContent=data.error;return}
+   if(!response.ok){
+    $('message').textContent=data.error
+    const retry=document.createElement('a')
+    retry.href=response.status===503?'/player?demo=0':'/player?id='+encodeURIComponent(id)+'&region=auto'
+    retry.textContent=response.status===503?'Open Kumo demo →':'Try all regions →'
+    if(response.status===503||(response.status===404&&requested&&requested!=='auto'))$('message').after(document.createElement('br'),retry)
+    return
+   }
    if(data.lookupOnly){
     $('message').textContent='Riot ID found · '+data.player+(data.region?' · '+data.region.toUpperCase()+' · Opted-in profile':' · Local account test')+' · Match history and Kawai Score are unavailable.'
     const btn=document.createElement('button')
