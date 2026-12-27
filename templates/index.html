@@ -55,7 +55,7 @@ body{background:#0b0b11;--green:#baff80}header{position:relative;z-index:2;backg
 <p><a href="/privacy">Privacy Policy</a> · <a href="/terms">Terms of Service</a> · <a href="/contact">Support</a></p>
 <form method=post action="/login" id=oauth hidden><select name=region aria-label=Region><option>na</option><option>eu</option><option>ap</option><option>kr</option><option>br</option><option>latam</option></select><p><label><input type=checkbox required name=publish value=yes> I agree to make my Riot ID, region and recent competitive stats public on KawaiStats. Signing in again refreshes my data.</label></p><button class=primary>Continue with Riot ↗</button></form>
 <form method=post action="/logout" hidden id=manage><button type=button onclick="account.close();searchPlayer(me)">My stats</button> <button>Sign out</button> <button name=remove value=yes>Delete public profile</button></form></dialog>
-<section id=result hidden><a href="/">← New search</a><div id=message role=status></div></section><main><div class=row><div><h1 id=nameTitle></h1><p id=subtitle></p></div><div class="tabs push" id=tabs></div></div>
+<section id=result hidden><a href="/">← New search</a><div id=message role=status></div></section><main>{% include 'ridge.html' %}<div class=row><div><h1 id=nameTitle></h1><p id=subtitle></p></div><div class="tabs push" id=tabs></div></div>
 <div class=grid id=ranks><article><small>Latest match rank</small><b id=latest></b></article><article><small>Peak in selection</small><b id=peak></b></article><article><small>Personal Kawai position</small><b id=position></b></article></div><section class=hero><canvas width=360 height=105></canvas><div class=row><span class=label>KAWAI SCORE<span id=provisional></span></span><button id=about onclick="info.showModal()">?</button></div><b id=score></b> &nbsp; / 100<p id=summary></p></section>
 <div class=grid id=cards></div>
 <article class=panel><div class=row><h2>Performance trend</h2><small class=push id=detail></small></div><div id=chart></div><div class=row><small>Oldest</small><small class=push>Latest</small></div></article>
@@ -118,7 +118,7 @@ $('subtitle').textContent=([sample,luna].includes(profile)?'Demo profile':profil
 $('tabs').replaceChildren()
 for(let count of new Set([20,25,30,len].filter(x=>x<=len))){
 let b=document.createElement('button');b.textContent=count+' games';b.className=count===n?'active':'';b.onclick=()=>{n=count;render()};$('tabs').append(b)}
-$('score').textContent=score;extras(ms,score)
+$('score').textContent=score;extras(ms,score);if(location.pathname==='/player')mountain(ms,score)
 $('summary').textContent=ms.filter(m=>m.result==='Win').length+' wins · '+ms.filter(m=>m.result==='Loss').length+' losses · '+t.rounds+' rounds'
 $('cards').innerHTML=[['Aim','45%',aim(t),(100*t.headHits/(t.hits||1)).toFixed(1)+'% head hits','#c1fa78'],['First blood','30%',opening(t),t.firstKills+' opening kills in '+t.rounds+' rounds','#83d9ff'],['Consistency','25%',stable,sd.toFixed(1)+' points standard deviation','#c0a6ff']].map(([title,w,v,desc,c])=>`<article style="--c:${c}"><div class=row><h2>${title}</h2><small class=push>${w} weight</small></div><div class=number style="color:var(--c)">${Math.round(v)} <small>/ 100</small></div><small>${desc}</small><progress value="${v}" max=100></progress></article>`).join('')
 $('chart').replaceChildren()

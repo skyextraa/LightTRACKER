@@ -1,0 +1,124 @@
+<style>
+#vista{position:relative;height:382px;overflow:hidden;isolation:isolate;background:linear-gradient(#0b0b11,#353146);border-radius:20px}
+#vista #art{width:100%;height:500px;bottom:auto;top:-48px;right:0;filter:saturate(.52);transform-origin:77% 47%;animation:approach 1.1s cubic-bezier(.22,.7,.15,1) both}
+@keyframes approach{from{transform:scale(.82) translateY(40px);opacity:.3}to{transform:scale(1.12)}}
+#camera{position:absolute;inset:0;transform-origin:var(--focus,50%) 70%;transition:transform .8s cubic-bezier(.2,.72,.18,1)}
+#vista.inspect #camera{transform:translateX(var(--shift)) scale(1.65)}
+#vista .row{flex-wrap:nowrap}
+#identity{position:absolute;top:28px;left:4%;max-width:64%;animation:rise .65s .3s both;pointer-events:none}
+#identity h1{font-size:clamp(28px,5vw,70px);letter-spacing:-.055em;overflow-wrap:anywhere;line-height:1}
+#identity p{color:#d6d5de}
+#identity b{font-size:24px}
+#identity button{pointer-events:auto}
+#terrain{position:absolute;bottom:0;width:100%;height:44%;overflow:visible}
+#trace{animation:trace 1.2s .35s both}
+@keyframes trace{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+#points{position:absolute;bottom:0;height:44%;width:96%;left:2%;animation:rise .4s 1s both}
+#points button{position:absolute;transform:translate(-50%,-50%);background:transparent;border:none;padding:0;width:24px;height:30px}
+#points button:before{content:'';display:block;margin:auto;width:7px;height:7px;border-radius:100%;background:var(--tone);box-shadow:0 0 0 2px #12121c;transition:transform .2s}
+#points button:is(:hover,:focus-visible,.picked):before{transform:scale(1.7);box-shadow:0 0 10px var(--tone)}
+#caption{position:absolute;bottom:13px;left:4%;font-size:13px;color:#d7d6df;pointer-events:none}
+#inspector{position:absolute;right:0;top:0;bottom:0;width:max(34%,265px);padding:28px;background:#1e1f29f7;transform:translateX(101%);transition:transform .6s cubic-bezier(.2,.72,.18,1);border-left:1px solid #ffffff24}
+.inspect #inspector{transform:translateX(0)}
+#inspector h2{font-size:32px;margin:30px 0 6px}
+#inspector p{white-space:pre-line;font-size:16px;line-height:1.8}
+#inspectNav{position:absolute;bottom:24px}
+#vista.inspect #identity,#vista.inspect #caption{visibility:hidden}
+body.player main{padding-top:0}
+body.player #result{margin:12px auto;padding:0}
+body.player #result a{margin:0}
+body.player #tabs{margin:15px 0}
+body.player #ranks{margin:0 0 16px}
+body.player .hero{display:none}
+@media(max-width:760px){
+#vista #art{width:680px;right:-65px;top:5px;height:390px}
+#identity{max-width:62%;top:20px}
+#identity p{font-size:12px}
+#identity .label{font-size:10px}
+#inspector{width:75%;padding:18px}
+#points button{width:11px}
+#points button:before{width:5px;height:5px}
+#caption{font-size:11px}
+#vista{height:360px}
+}
+</style>
+<section id="vista" hidden>
+<div id="camera">
+<svg id="terrain" aria-hidden="true" viewBox="0 0 1000 100" preserveAspectRatio="none">
+<defs><linearGradient id="rock" x2="0" y2="1"><stop stop-color="#252735"/><stop offset="1" stop-color="#0b0b11"/></linearGradient></defs>
+<path id="ground" fill="url(#rock)"/><g id="trace"></g>
+</svg>
+<div id="points"></div>
+</div>
+<div id="identity"></div>
+<div id="caption">Match impact · <span style="color:#67edbc">Win</span> / <span style="color:#ff657e">Loss</span> · Select a point</div>
+<aside id="inspector" inert aria-label="Match details">
+<button id="closeMatch">← Overview</button>
+<h2 id="mapName"></h2><span class="label" id="outcome"></span><p id="numbers"></p>
+<div id="inspectNav" class="row"><button id="previousMatch" aria-label="Previous match">←</button><small id="matchCount"></small><button id="nextMatch" aria-label="Next match">→</button></div>
+</aside>
+</section>
+<script>
+function mountain(ms,score){
+ const el=id=>document.getElementById(id)
+ const stage=el('vista'), panel=el('inspector'), dots=el('points')
+ if(stage.hidden){
+  document.body.classList.add('player')
+  stage.hidden=false
+  el('camera').prepend(el('art'))
+  el('identity').append(el('nameTitle'),el('subtitle'))
+  let line=document.createElement('div')
+  line.className='row'
+  line.style.marginTop='14px'
+  line.innerHTML='<span class="label">KAWAI SCORE</span><b id="totalScore"></b>'
+  line.append(el('provisional'),el('about'))
+  el('identity').append(line)
+ }
+ el('totalScore').textContent=score
+ const coords=ms.map((m,i)=>[20+960*i/Math.max(1,ms.length-1),75-impact(m)*.6])
+ const colors=ms.map(m=>m.result==='Win'?'#67edbc':m.result==='Loss'?'#ff657e':'#fff')
+ el('ground').setAttribute('d','M0 100 L0 '+coords[0][1]+' L'+coords.join(' L')+' L1000 '+coords.at(-1)[1]+' V100Z')
+ el('trace').innerHTML=coords.slice(1).map((p,i)=>`<path d="M${coords[i]} L${p}" stroke="${colors[i+1]}" vector-effect="non-scaling-stroke" stroke-width="2"/>`).join('')
+ let selected=0
+ function close(returnFocus=true){
+  stage.classList.remove('inspect')
+  panel.inert=true
+  dots.inert=false
+  if(returnFocus)dots.children[selected]?.focus({preventScroll:true})
+  dots.querySelector('.picked')?.classList.remove('picked')
+ }
+ function choose(i){
+  selected=i
+  const m=ms[i], x=coords[i][0]/10
+  stage.style.setProperty('--focus',x+'%')
+  stage.style.setProperty('--shift',((stage.clientWidth<760?12:32)-x)+'%')
+  dots.querySelector('.picked')?.classList.remove('picked')
+  dots.children[i].classList.add('picked')
+  stage.classList.add('inspect')
+  dots.inert=true
+  panel.inert=false
+  el('mapName').textContent=m.map
+  el('outcome').textContent=m.result+' · '+Math.round(impact(m))+' impact'
+  el('outcome').style.color=colors[i]
+  el('numbers').textContent=[m.kills+' / '+m.deaths+' / '+m.assists+' K/D/A',(100*m.headHits/(m.hits||1)).toFixed(1)+'% head hits',m.firstKills+' first kills',m.rounds+' rounds'].join('\n')
+  el('matchCount').textContent=(i+1)+' / '+ms.length
+  el('closeMatch').focus({preventScroll:true})
+ }
+ close(false)
+ dots.replaceChildren()
+ ms.forEach((m,i)=>{
+  let b=document.createElement('button')
+  b.style.left=(coords[i][0]-20)/9.6+'%'
+  b.style.top=coords[i][1]+'%'
+  b.style.setProperty('--tone',colors[i])
+  b.title='#'+(i+1)+' · '+m.map+' · '+m.result+' · '+Math.round(impact(m))+' impact'
+  b.setAttribute('aria-label',b.title)
+  b.onclick=()=>choose(i)
+  dots.append(b)
+ })
+ el('closeMatch').onclick=()=>close()
+ el('previousMatch').onclick=()=>choose((selected+ms.length-1)%ms.length)
+ el('nextMatch').onclick=()=>choose((selected+1)%ms.length)
+ stage.onkeydown=e=>{if(e.key==='Escape')close()}
+}
+</script>
