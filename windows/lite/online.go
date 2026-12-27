@@ -69,14 +69,23 @@ func report(name string, ms []Match) Result {
 	ms = ms[max(0, len(ms)-25):]
 	r := Result{Title: name, Summary: totals(ms)}
 	if len(ms) > 0 {
-		r.Title += fmt.Sprintf("    ·    Kawai Score  %d / 100", score(ms))
+		r.Title += fmt.Sprintf("  ·  Kawai %d/100", score(ms))
+		if avg, ok := combat(ms); ok {
+			r.Title += fmt.Sprintf("  ·  %.0f ACS", avg)
+		} else {
+			r.Title += "  ·  ACS —"
+		}
 		if len(ms) < 20 {
 			r.Title += " *"
 		}
 	}
 	for i := len(ms) - 1; i >= 0; i-- {
 		m := ms[i]
-		r.Rows = append(r.Rows, fmt.Sprintf("%-6s   %-14.14s  %2d / %2d / %2d    %2d FK   %5.1f%% HS", m.Result, m.Map, m.K, m.D, m.A, m.F, 100*ratio(m.H, m.T)))
+		acs := "—"
+		if m.ACS != nil {
+			acs = fmt.Sprintf("%.0f", *m.ACS)
+		}
+		r.Rows = append(r.Rows, fmt.Sprintf("%-5s %-11.11s %2d/%2d/%2d  %2d FK  %5.1f%% HS  %3s ACS", m.Result, m.Map, m.K, m.D, m.A, m.F, 100*ratio(m.H, m.T), acs))
 	}
 	return r
 }

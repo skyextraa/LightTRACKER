@@ -10,15 +10,16 @@ import (
 )
 
 type Match struct {
-	Map    string `json:"map"`
-	Result string `json:"result"`
-	K      int    `json:"kills"`
-	D      int    `json:"deaths"`
-	A      int    `json:"assists"`
-	R      int    `json:"rounds"`
-	F      int    `json:"firstKills"`
-	H      int    `json:"headHits"`
-	T      int    `json:"hits"`
+	Map    string   `json:"map"`
+	Result string   `json:"result"`
+	K      int      `json:"kills"`
+	D      int      `json:"deaths"`
+	A      int      `json:"assists"`
+	R      int      `json:"rounds"`
+	F      int      `json:"firstKills"`
+	H      int      `json:"headHits"`
+	T      int      `json:"hits"`
+	ACS    *float64 `json:"acs,omitempty"`
 }
 type Profile struct {
 	Name    string  `json:"player"`
@@ -27,6 +28,9 @@ type Profile struct {
 }
 
 func (m Match) valid() bool {
+	if m.ACS != nil && (*m.ACS < 0 || *m.ACS > 10000) {
+		return false
+	}
 	for _, n := range []int{m.K, m.D, m.A, m.R, m.F, m.H, m.T} {
 		if n < 0 || n > 9999 {
 			return false
@@ -76,6 +80,21 @@ func save(path string, p Profile) error {
 func ratio(x, y int) float64 { return float64(x) / float64(max(y, 1)) }
 func aim(m Match) float64    { return min(100, 100*ratio(m.H, m.T)/.35) }
 func first(m Match) float64  { return min(100, 500*ratio(m.F, m.R)) }
+func combat(ms []Match) (float64, bool) {
+	var points, rounds float64
+	for _, m := range ms {
+		if m.ACS == nil {
+			return 0, false
+		}
+		points += *m.ACS * float64(m.R)
+		rounds += float64(m.R)
+	}
+	if rounds == 0 {
+		return 0, false
+	}
+	return points / rounds, true
+}
+func acsValue(n float64) *float64 { return &n }
 func score(ms []Match) int {
 	if len(ms) == 0 {
 		return 0
@@ -93,6 +112,9 @@ func score(ms []Match) int {
 	}
 	n := float64(len(ms))
 	sd := math.Sqrt(max(0, sq/n-(sum/n)*(sum/n)))
+	if avg, ok := combat(ms); ok {
+		return int(math.Round(.30*aim(t) + .20*first(t) + .20*max(0, 100-2*sd) + .30*min(100, avg/3)))
+	}
 	return int(math.Round(.45*aim(t) + .30*first(t) + .25*max(0, 100-2*sd)))
 }
 func totals(ms []Match) string {

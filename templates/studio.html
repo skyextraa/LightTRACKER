@@ -102,9 +102,7 @@ nav button{font-size:12px;padding:9px}#loginButton{max-width:120px;overflow:hidd
 </dialog>
 <script>
 const byId=id=>document.getElementById(id)
-let motionChoice=null
-try{motionChoice=localStorage.ksMotion}catch{}
-const reduced=()=>document.body.classList.contains('eco')||motionChoice==='pause'||(motionChoice!=='play'&&matchMedia('(prefers-reduced-motion: reduce)').matches)
+const reduced=()=>document.body.classList.contains('eco')||matchMedia('(prefers-reduced-motion: reduce)').matches
 function tiles(id,items){
  const box=byId(id);box.replaceChildren()
  items.forEach(([title,value],i)=>{
@@ -202,7 +200,8 @@ async function leaderboard(){
   table('standings',['Place','Player','RR','Wins'],rows.map(p=>[p.place,p.name,p.rr,p.wins]),2)
  }catch{if(seq===boardRequest)byId('boardState').textContent='Standings unavailable. Try refreshing later.'}
 }
-byId('region').onchange=byId('reloadBoard').onclick=leaderboard
+byId('region').onchange=()=>{regionMotion(byId('region'));leaderboard()}
+byId('reloadBoard').onclick=leaderboard
 function breakdown(guns){
  byId('agents').classList.toggle('active',!guns);byId('weapons').classList.toggle('active',guns)
  const ms=profile.matches.slice(-n).filter(m=>!byId('arena').value||m.map===byId('arena').value)
@@ -230,10 +229,10 @@ try{const old=JSON.parse(localStorage.kawaiSession);if(old?.start&&Array.isArray
 function saveLog(){
  try{if(runState&&runState.mode!=='sync')localStorage.kawaiSession=JSON.stringify(runState);else localStorage.removeItem('kawaiSession')}catch{}
 }
-for(const [key,label] of Object.entries({kills:'Kills',deaths:'Deaths',assists:'Assists',rounds:'Rounds',firstKills:'First kills',headHits:'Head hits',hits:'All hits'})){
+for(const [key,label] of Object.entries({kills:'Kills',deaths:'Deaths',assists:'Assists',rounds:'Rounds',firstKills:'First kills',headHits:'Head hits',hits:'All hits',acs:'ACS (optional)'})){
  let l=document.createElement('label');l.textContent=label
  let input=document.createElement('input')
- Object.assign(input,{type:'number',name:key,min:key==='rounds'?1:0,max:9999,required:true})
+ Object.assign(input,{type:'number',name:key,min:key==='rounds'?1:0,max:9999,required:key!=='acs'})
  l.append(input);byId('entry').append(l)
 }
 function clock(){
@@ -259,7 +258,7 @@ function sessionUI(){
  const score=current.length?calculate(current).score:null
  const base=history.length?calculate(history).score:ms.length>1?calculate(ms.slice(0,1)).score:null
  const delta=base===null?'—':(score>base?'+':'')+(score-base)
- tiles('totals',[['Wins',wins(ms)+' / '+ms.length],['K/D',last?kd(ms):'—'],['Head hits',pct(sum(ms,'headHits'),sum(ms,'hits'))],['First kills',sum(ms,'firstKills')],['Streak',last?streak+' '+last.result:'—'],[current.length<20?'Score · provisional':'Kawai Score',score??'—'],[history.length?'Δ since start':'Δ vs first game',delta],['Latest rank',last?rank(last.tier):'—']])
+ tiles('totals',[['Wins',wins(ms)+' / '+ms.length],['K/D',last?kd(ms):'—'],['Head hits',pct(sum(ms,'headHits'),sum(ms,'hits'))],['First kills',sum(ms,'firstKills')],['Streak',last?streak+' '+last.result:'—'],[current.length<20?'Score · provisional':'Kawai Score',score??'—'],[history.length?'Δ since start':'Δ vs first game',delta],['Latest rank',last?rank(last.tier):'—'],['Combat score',averageCombat(ms)===null?'—':Math.round(averageCombat(ms))+' ACS']])
  table('log',['Map','Result','K / D / A','First kills','Rank'],ms.slice().reverse().map(m=>[m.map,m.result,[m.kills,m.deaths,m.assists].join(' / '),m.firstKills,rank(m.tier)]))
 }
 async function refreshSession(){
@@ -302,6 +301,7 @@ byId('compact').onclick=()=>{byId('compact').textContent=byId('studio').classLis
 byId('entry').onsubmit=e=>{
  e.preventDefault()
  const m=Object.fromEntries(new FormData(e.target))
+ if(m.acs==='')delete m.acs
  for(const k of Object.keys(m))if(!['map','result'].includes(k))m[k]=Number(m[k])
  if(m.headHits>m.hits||m.firstKills>Math.min(m.rounds,m.kills)){byId('sessionStatus').textContent='Check head hits, first kills, rounds and kills.';return}
  runState.games.push(m);e.target.reset();saveLog();sessionUI()

@@ -234,6 +234,7 @@ def summary(game,uid,labels=None):
                 weaponKills=weapons,started=info.get('gameStartMillis',0),
                 map=labels.get(info['mapId'].lower(),info['mapId'].split('/')[-1]),result='Win' if team['won'] else
                 ('Loss' if any(t['won'] for t in game['teams']) else 'Draw'),
+                acs=s['score']/s['roundsPlayed'] if s.get('score') is not None and s['roundsPlayed'] else None,
                 kills=s['kills'],assists=s['assists'],deaths=s['deaths'],rounds=s['roundsPlayed'],
                 firstKills=first,headHits=head,hits=hits,tier=p.get('competitiveTier',0))
 

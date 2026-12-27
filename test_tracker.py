@@ -16,7 +16,7 @@ class TrackerTest(unittest.TestCase):
             get.return_value.json.side_effect=[
               dict(history=[dict(queueId='competitive',gameStartTimeMillis=1,matchId='m')]),
               dict(matchInfo=dict(isCompleted=True,mapId='/Map/Test'),players=[
-                dict(puuid='u',teamId='a',competitiveTier=14,stats=dict(kills=1,deaths=0,assists=0,roundsPlayed=1))],
+                dict(puuid='u',teamId='a',competitiveTier=14,stats=dict(kills=1,deaths=0,assists=0,roundsPlayed=2,score=444))],
                 teams=[dict(teamId='a',won=True)],roundResults=[dict(playerStats=[
                   dict(puuid='u',kills=[dict(killer='u',victim='v',timeSinceRoundStartMillis=5)],
                        damage=[dict(headshots=1,bodyshots=0,legshots=0)])])])]
@@ -27,6 +27,7 @@ class TrackerTest(unittest.TestCase):
             get.return_value.json.return_value={'puuid':'u'}
             get.return_value.status_code=200
             m=browser.get(path).json['matches'][0]
+            self.assertEqual(m["acs"],222)
             self.assertEqual((m['firstKills'],m['tier'],m['headHits']),(1,14,1))
             self.assertTrue(get.call_args.args[0].endswith('/by-riot-id/sky/ABC'))
             get.return_value.json.return_value={'puuid':'other'}

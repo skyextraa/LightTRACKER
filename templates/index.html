@@ -35,23 +35,19 @@ body.still .fly{transform:translateX(862px)}
 {% include 'studio.html' %}
 <header><nav><a class=brand href="/"><img src="/logo.svg" width=52 height=52 alt=""><strong>Kawai<i>Stats</i></strong></a><button class=link onclick="jump()">Stats</button><button onclick="tool('board')">Ranks</button><button onclick="tool('sessionView')">Session</button><button class=link onclick="info.showModal()">Kawai Score</button><button class=link onclick="box.showModal()">Import</button><button id=loginButton class=primary onclick="account.showModal()">Sign in</button></nav></header>
 <section id=landing>
-<button id="motionToggle" type="button">Play animation</button>
 <svg id=art viewBox="0 0 1200 545" preserveAspectRatio="none" aria-hidden="true">
 <defs><radialGradient id=halo><stop stop-color="#ffc9b6" stop-opacity=".42"/><stop offset="1" stop-color="#e89ebe" stop-opacity="0"/></radialGradient><linearGradient id=orb x2="0" y2="1"><stop stop-color="#fff9db"/><stop offset="1" stop-color="#ffa487"/></linearGradient></defs>
 <g id=stars></g>
 <g id=moon><circle cx="925" cy="198" r="258" fill="url(#halo)"/><circle cx="925" cy="198" r="120" fill="url(#orb)"/><g id=orbit fill="none" stroke="#fff4de70"><circle cx="925" cy="198" r="147" stroke-dasharray="320 50 140 90"/><circle cx="925" cy="198" r="165" stroke-dasharray="100 400 20"/><circle class="orbitDot" cx="1072" cy="198" r="5" fill="#fff"/></g></g>
 {% include 'sky.html' %}
 <g id=hills></g>
-<g fill="#0b0b11"><path d="M870 307Q849 242 893 210L883 163 914 182Q929 178 945 182L973 161 964 213Q978 231 951 245L967 310Z"/><path d="M880 298C802 323 837 243 785 275" stroke="#0b0b11" stroke-width="18" fill="none" stroke-linecap="round"/></g>
-<path fill="#baff80" d="M905 205l14 4-2 4q-9 2-12-8M951 205l-14 4 2 4q9 2 12-8"/>
-<path fill="#ff536c" d="M884 235Q918 250 959 235L958 248Q927 263 881 246Z"/>
-<path fill="#ff536c"><animate attributeName="d" dur="3s" repeatCount="indefinite" values="M890 236C822 197 814 256 729 213Q780 254 820 242L888 246Z;M890 236C822 251 814 186 729 238Q780 219 820 243L888 246Z;M890 236C822 197 814 256 729 213Q780 254 820 242L888 246Z"/></path>
+{% include 'sentinel.html' %}
 <path fill="#0b0b11" d="M0 501L280 486 447 472 577 444 625 412 670 421 710 387 752 386 803 336 849 329 857 305 949 299 990 310 1011 362 1044 375 1107 482 1200 500V550H0Z"/>
 <path stroke="#f5cebc" fill="none" d="M0 501L280 486 447 472 577 444 625 412 670 421 710 387 752 386 803 336 849 329 857 305 949 299 990 310 1011 362 1044 375 1107 482 1200 500"/>
 <path fill="#17151f" d="M872 320L832 454 866 402 854 501 921 313ZM986 323L1016 485 1009 395 1061 445 1039 382Z"/>
 </svg>
 {% include 'guest.html' %}
-<div class=intro><span class=label>✦ &nbsp; VALORANT PERFORMANCE</span><h1>Find your<br> Kawai <i>Score.</i></h1><p>Track your aim, opening kills and consistency.</p>
+<div class=intro><span class=label>✦ &nbsp; VALORANT PERFORMANCE</span><h1>Find your<br> Kawai <i>Score.</i></h1><p>Track combat score, aim, opening kills and consistency.</p>
 {% if config.LOCAL_RIOT_TEST %}<p style="color:#baff80">Local API test · Check your own Riot ID</p>{% endif %}
 <form id=lookup action="/player" target="_blank" rel="noopener"><input type=hidden name=source value=riot><select name="region" id="shard" aria-label="Search region" title="Search region"><option value="auto">All</option><option value="ap">AP</option><option value="eu">EU</option><option value="na">NA</option><option value="kr">KR</option><option value="br">BR</option><option value="latam">LATAM</option></select><input id=tag aria-describedby="guestHelp" name=id pattern="[^#]+#[^#]+" title="Name#Tag" placeholder="Riot ID · Name#Tag" aria-label="Riot ID" required maxlength=40><button class=primary aria-label="Search">→</button></form>
 <small id="guestHelp">No sign-in needed. {% if guest_ready %}Search shared profiles by Riot ID.{% else %}Real profiles await Riot access. Try a demo ID below.{% endif %}</small><small>Try a demo</small> <button class=link onclick="openDemo(0)">Kumo#001</button><button class=link onclick="openDemo(1)">Luna#EU</button><small id=notice role=status></small></div></section>
@@ -70,11 +66,11 @@ body.still .fly{transform:translateX(862px)}
 <div id="recentForm" aria-label="Recent form"></div><div class=grid id=ranks><article><small>Latest match rank</small><b id=latest></b></article><article><small>Peak in selection</small><b id=peak></b></article><article><small>Personal Kawai position</small><b id=position></b></article></div><section class=hero><canvas width=360 height=105></canvas><div class=row><span class=label>KAWAI SCORE<span id=provisional></span></span><button id=about onclick="info.showModal()">?</button></div><b id=score></b> &nbsp; / 100<p id=summary></p></section>
 <div class=grid id=cards></div>
 <article class=panel><div class=row><h2>Performance trend</h2><small class=push id=detail></small></div><div id=chart></div><div class=row><small>Oldest</small><small class=push>Latest</small></div></article>
-<article class=panel><div class=row><h2>Match history</h2><select class=push id=filter><option>All maps</option></select></div><div class=scroll><table><thead><tr><th>Match</th><th>Map</th><th>Result</th><th>K / D / A</th><th>HS %</th><th>First kills</th><th>Impact / 100</th></tr></thead><tbody id=rows></tbody></table></div></article>
+<article class=panel><div class=row><h2>Match history</h2><select class=push id=filter><option>All maps</option></select></div><div class=scroll><table><thead><tr><th>Match</th><th>Map</th><th>Result</th><th>K / D / A</th><th>ACS</th><th>HS %</th><th>First kills</th><th>Impact / 100</th></tr></thead><tbody id=rows></tbody></table></div></article>
 <p><button onclick="resetData()">Return to demo</button></p></main>
 {% include 'footer.html' %}
-<dialog id=box><button style="float:right" onclick="box.close()">Close</button><h2>Import a profile</h2><p>Use one player's last 20–30 completed competitive matches, oldest first. Replace the sample values with your own stats. Hits include head, body and leg hits. Count only the first elimination of each round.</p><a id=download download="kawaistats-template.json">Download sample JSON</a><p>Importing replaces the current local profile. </p><input type=file id=file accept=".json"><p id=error role=alert></p></dialog>
-<dialog id=info><button style="float:right" onclick="info.close()">Close</button><h2>Kawai Score</h2><p>Personal position compares the latest selection with all overlapping windows of the same size in this profile. Ties share a position. Fewer than 20 games gives a provisional score. A personal training summary, unrelated to rank or MMR. These initial targets are adjustable in the source and have not been calibrated against player data.</p><p>45% aim · Head hits divided by all hits, with full points at 35%. This measures hit placement, not shot accuracy.</p><p>30% first blood · Rounds where you got the opening kill divided by rounds played, with full points at 20%.</p><p>25% consistency · Each match’s impact is 60% aim and 40% first blood. Consistency is 100 minus twice the population standard deviation of impact, floored at zero. Steady low scores can also be consistent.</p><p>Each component caps at 100. The chart shows individual match impact. The overall score uses pooled hit and round counts.</p></dialog>
+<dialog id=box><button style="float:right" onclick="box.close()">Close</button><h2>Import a profile</h2><p>Use one player's last 20–30 completed competitive matches, oldest first. Replace the sample values with your own stats. Add optional acs values from the scoreboard. Hits include head, body and leg hits. Count only the first elimination of each round.</p><a id=download download="kawaistats-template.json">Download sample JSON</a><p>Importing replaces the current local profile. </p><input type=file id=file accept=".json"><p id=error role=alert></p></dialog>
+<dialog id=info><button style="float:right" onclick="info.close()">Close</button><h2>Kawai Score</h2><p>Personal position compares the latest selection with all overlapping windows of the same size in this profile. Ties share a position. Fewer than 20 games gives a provisional score. A personal training summary, unrelated to rank or MMR. These initial targets are adjustable in the source and have not been calibrated against player data.</p><p>30% combat · Average Combat Score (ACS) is total combat points divided by rounds played. We weight games by rounds and give full combat points at 300 ACS. If any match lacks ACS, we use the original weights of 45% aim, 30% first blood and 25% consistency.</p><p>30% aim · Head hits divided by all hits, with full points at 35%. This measures hit placement, not shot accuracy.</p><p>20% first blood · Rounds where you got the opening kill divided by rounds played, with full points at 20%.</p><p>20% consistency · Each match’s impact is 60% aim and 40% first blood. Consistency is 100 minus twice the population standard deviation of impact, floored at zero. Steady low scores can also be consistent.</p><p>Each component caps at 100. The chart shows individual match impact. The overall score uses pooled hit and round counts.</p></dialog>
 <script>
 const $=id=>document.getElementById(id),ctx=document.querySelector('canvas').getContext('2d')
 function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x|0,y|0,w,h)}
@@ -109,6 +105,7 @@ for(let x of [239,312,324]){rect(x,29+x%15,1,7,'#fffab1');rect(x-2,32+x%15,5,1,'
 <script>
 const sample={player:'Kumo#001',matches:Array.from({length:30},()=>({map:['Ascent','Bind','Haven','Split','Lotus'][Math.floor(rand()*5)],result:rand()>.43?'Win':'Loss',kills:12+Math.floor(rand()*14),deaths:10+Math.floor(rand()*12),assists:Math.floor(rand()*10),headHits:10+Math.floor(rand()*15),hits:65,firstKills:1+Math.floor(rand()*5),rounds:22}))}
 sample.matches.forEach((m,i)=>{
+ m.acs=Math.round(90+m.kills*6+m.assists*3+m.firstKills*4)
  m.agent=['Jett','Omen','Sage','Sova','Raze'][i%5]
  m.weaponKills={[i%2?'Phantom':'Vandal']:m.kills-5,Classic:2,[i%3?'Sheriff':'Operator']:3}
 })
@@ -116,20 +113,28 @@ $('download').href='data:application/json;charset=utf-8,'+encodeURIComponent(JSO
 function valid(p){
 const label=s=>typeof s==='string'&&s.trim()&&s.length<=40
 return p&&label(p.player)&&Array.isArray(p.matches)&&p.matches.length>=20&&p.matches.length<=30&&p.matches.every(m=>m&&label(m.map)&&['Win','Loss','Draw'].includes(m.result)&&['kills','deaths','assists','hits','headHits','rounds','firstKills'].every(k=>Number.isSafeInteger(m[k])&&m[k]>=0&&m[k]<100000)&&m.rounds>0&&m.headHits<=m.hits&&m.firstKills<=Math.min(m.rounds,m.kills)&&
+ (m.acs==null||(Number.isFinite(m.acs)&&m.acs>=0&&m.acs<=10000))&&
  (!('agent' in m)||label(m.agent))&&
  (!('weaponKills' in m)||(m.weaponKills&&typeof m.weaponKills==='object'&&!Array.isArray(m.weaponKills)&&Object.keys(m.weaponKills).every(label)&&Object.values(m.weaponKills).every(v=>Number.isSafeInteger(v)&&v>=0)&&Object.values(m.weaponKills).reduce((a,b)=>a+b,0)<=m.kills)))}
 let profile=sample,n=25
 try{let p=JSON.parse(localStorage.light);if(valid(p))profile=p}catch{}
 const aim=m=>Math.min(100,100*m.headHits/(m.hits||1)/.35),opening=m=>Math.min(100,500*m.firstKills/m.rounds),impact=m=>.6*aim(m)+.4*opening(m)
+function averageCombat(ms){
+ if(!ms.length||!ms.every(m=>Number.isFinite(m.acs)))return null
+ return ms.reduce((a,m)=>a+m.acs*m.rounds,0)/ms.reduce((a,m)=>a+m.rounds,0)
+}
 function calculate(ms){
 let total={}
 for(let k of ['hits','headHits','firstKills','rounds'])total[k]=ms.reduce((a,m)=>a+m[k],0)
 let values=ms.map(impact),mean=values.reduce((a,b)=>a+b)/ms.length,sd=Math.sqrt(values.reduce((a,b)=>a+(b-mean)**2,0)/ms.length),stable=Math.max(0,100-2*sd)
-return {total,sd,stable,score:Math.round(.45*aim(total)+.3*opening(total)+.25*stable)}
+const acs=averageCombat(ms),combat=Math.min(100,acs/3)
+const value=acs===null ? .45*aim(total)+.30*opening(total)+.25*stable:
+ .30*aim(total)+.20*opening(total)+.20*stable+.30*combat
+return {total,sd,stable,acs,combat,score:Math.round(value)}
 }
 function render(){
 let len=profile.matches.length;n=Math.min(n,len)
-let ms=profile.matches.slice(-n),{total:t,sd,stable,score}=calculate(ms)
+let ms=profile.matches.slice(-n),{total:t,sd,stable,score,acs,combat}=calculate(ms)
 $('nameTitle').textContent=profile.player
 $('subtitle').textContent=([sample,luna].includes(profile)?'Demo profile':profile.updated?'Public · '+new Date(profile.updated*1000).toLocaleDateString():'Local profile')+' · Competitive · Last '+n+' matches'
 $('tabs').replaceChildren()
@@ -137,11 +142,11 @@ for(let count of new Set([20,25,30,len].filter(x=>x<=len))){
 let b=document.createElement('button');b.textContent=count+' games';b.className=count===n?'active':'';b.onclick=()=>{n=count;render()};$('tabs').append(b)}
 $('score').textContent=score;extras(ms,score);quick(ms);if(location.pathname==='/player')mountain(ms,score)
 $('summary').textContent=ms.filter(m=>m.result==='Win').length+' wins · '+ms.filter(m=>m.result==='Loss').length+' losses · '+t.rounds+' rounds'
-$('cards').innerHTML=[['Aim','45%',aim(t),(100*t.headHits/(t.hits||1)).toFixed(1)+'% head hits','#c1fa78'],['First blood','30%',opening(t),t.firstKills+' opening kills in '+t.rounds+' rounds','#83d9ff'],['Consistency','25%',stable,sd.toFixed(1)+' points standard deviation','#c0a6ff']].map(([title,w,v,desc,c])=>`<article style="--c:${c}"><div class=row><h2>${title}</h2><small class=push>${w} weight</small></div><div class=number style="color:var(--c)">${Math.round(v)} <small>/ 100</small></div><small>${desc}</small><progress value="${v}" max=100></progress></article>`).join('')
+$('cards').innerHTML=[['Combat score',acs===null?'0%':'30%',combat,acs===null?'Missing ACS · original weights':'Target · 300 ACS','#ffae94'],['Aim',acs===null?'45%':'30%',aim(t),(100*t.headHits/(t.hits||1)).toFixed(1)+'% head hits','#c1fa78'],['First blood',acs===null?'30%':'20%',opening(t),t.firstKills+' opening kills in '+t.rounds+' rounds','#83d9ff'],['Consistency',acs===null?'25%':'20%',stable,sd.toFixed(1)+' points standard deviation','#c0a6ff']].map(([title,w,v,desc,c])=>`<article style="--c:${c}"><div class=row><h2>${title}</h2><small class=push>${w} weight</small></div><div class=number style="color:var(--c)">${title==='Combat score'?(acs===null?'—':Math.round(acs)) : Math.round(v)} <small>${title==='Combat score'?'ACS':'/ 100'}</small></div><small>${desc}</small><progress value="${v}" max=100></progress></article>`).join('')
 $('chart').replaceChildren()
 ms.forEach((m,i)=>{let b=document.createElement('button');b.style.height=Math.max(3,impact(m))+'%';b.title='#'+(i+1)+' · '+m.map+' · '+Math.round(impact(m))+' impact';b.onclick=()=>{document.querySelector('.chosen')?.classList.remove('chosen');b.className='chosen';$('detail').textContent=b.title};$('chart').append(b);if(i===n-1)b.click()})
 let f=$('filter');f.replaceChildren(new Option('All maps',''),...[...new Set(ms.map(m=>m.map))].map(x=>new Option(x,x)))
-f.onchange=()=>{$('rows').replaceChildren();ms.forEach((m,i)=>{if(f.value&&m.map!==f.value)return;let tr=$('rows').insertRow(0);for(let x of ['#'+(i+1),m.map,m.result,[m.kills,m.deaths,m.assists].join(' / '),(100*m.headHits/(m.hits||1)).toFixed(1)+'%',m.firstKills,Math.round(impact(m))])tr.insertCell().textContent=x;tr.cells[2].style.color=m.result==='Win'?'#befe85':m.result==='Loss'?'#ff9191':'white'})};f.onchange()
+f.onchange=()=>{$('rows').replaceChildren();ms.forEach((m,i)=>{if(f.value&&m.map!==f.value)return;let tr=$('rows').insertRow(0);for(let x of ['#'+(i+1),m.map,m.result,[m.kills,m.deaths,m.assists].join(' / '),m.acs==null?'—':Math.round(m.acs),(100*m.headHits/(m.hits||1)).toFixed(1)+'%',m.firstKills,Math.round(impact(m))])tr.insertCell().textContent=x;tr.cells[2].style.color=m.result==='Win'?'#befe85':m.result==='Loss'?'#ff9191':'white'})};f.onchange()
 }
 $('file').onchange=async e=>{try{let p=JSON.parse(await e.target.files[0].text());if(!valid(p))throw Error();profile=p;n=25;render();try{localStorage.light=JSON.stringify(p)}catch{alert('Profile loaded for this session only.')}$('error').textContent='';$('box').close()}catch{$('error').textContent='Check the template fields and include 20–30 matches with valid counts.'}e.target.value=''}
 function resetData(){if(location.pathname==="/player"){location.assign("/");return}if(confirm('Clear local imports and return to demo?')){try{localStorage.removeItem('light')}catch{}profile=sample;n=25;render()}}sample.matches.forEach((m,i)=>m.tier=i===14?18:15+i%3)
@@ -171,12 +176,21 @@ const requested=new URLSearchParams(location.search).get('region')
 let remembered='auto'
 try{remembered=localStorage.ksRegion||'auto'}catch{}
 shard.value=options.includes(requested)?requested:options.includes(remembered)?remembered:'auto'
+function regionMotion(field){
+ const color=({ap:'#83edff',na:'#ffce84',eu:'#c3a5ff',kr:'#ff99ca',br:'#71ffd6',latam:'#ffab89'})[field.value]||'#baff80'
+ document.documentElement.style.setProperty('--aura',color)
+ if(reduced())return
+ field.animate([{transform:'translateY(0)'},{transform:'translateY(-5px)',boxShadow:'0 0 24px '+color},{transform:'translateY(0)'}],{duration:460})
+ const target=field===shard?$('lookup'):$('studio')
+ target.animate([{boxShadow:'0 0 0 0 '+color},{boxShadow:'0 0 35px 5px '+color+'88'},{boxShadow:'0 0 0 10px transparent'}],{duration:680})
+ $('orbit').animate([{rotate:'0deg'},{rotate:'360deg'}],{duration:950,easing:'ease-out'})
+}
 function updateShard(){
  $('region').value=shard.value==='auto'?'ap':shard.value
  if(shard.value!=='auto')document.querySelector('#oauth select').value=shard.value
 }
 updateShard()
-shard.onchange=()=>{updateShard();try{localStorage.ksRegion=shard.value}catch{}}
+shard.onchange=()=>{updateShard();regionMotion(shard);try{localStorage.ksRegion=shard.value}catch{}}
 $('lookup').addEventListener('submit',()=>{$('tag').value=$('tag').value.trim()})
 function openDemo(i){window.open('/player?demo='+i,'_blank','noopener')}
 function searchPlayer(id){location.assign('/player?id='+encodeURIComponent(id))}
@@ -238,21 +252,12 @@ function syncMotion(){
  const art=document.querySelector('#art')
  const off=reduced()
  document.body.classList.toggle('still',off)
- $('motionToggle').textContent=off?'▶  Play animation':'Ⅱ  Pause animation'
- $('motionToggle').title=off?'Enable motion and turn off Eco mode':'Stop the background and button animation'
 
  document.body.classList.toggle('asleep',document.hidden)
  if(reduced() || document.hidden)art.pauseAnimations()
  else art.unpauseAnimations()
 }
-motionPreference.addEventListener('change',()=>{motionChoice=null;syncMotion()})
-$('motionToggle').onclick=()=>{
- const play=reduced()
- motionChoice=play?'play':'pause'
- if(play&&document.body.classList.contains('eco'))eco(false)
- syncMotion()
- try{localStorage.ksMotion=motionChoice;if(play)localStorage.ksEco='no'}catch{}
-}
+motionPreference.addEventListener('change',syncMotion)
 document.addEventListener('visibilitychange',syncMotion)
 syncMotion()
 </script>

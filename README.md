@@ -38,3 +38,6 @@ At http://127.0.0.1:8770/ enter your own Name#Tag to test ACCOUNT-V1. The browse
 1. After Riot grants production access to content and ranked endpoints, set RIOT_API_KEY in Vercel Production only and redeploy. Never use a development key. /act and /ladder work independently of sign-in and the profile database.
 2. Add the RSO, session and database settings above for opt-in ACCOUNT-V1 profiles. A public lookup returns only the published Riot ID and selected region by default.
 3. Only after VAL-MATCH-V1 approval set RIOT_MATCH_ACCESS=1 and redeploy. Players must explicitly opt into stats during sign-in. Re-publishing without stats removes previous match summaries.
+
+### Combat score
+Optional numeric acs is Average Combat Score per match. Riot match summaries divide the player score by rounds played. With complete ACS data, Kawai Score uses 30% round-weighted ACS (300 target), 30% hit placement, 20% openings and 20% consistency. A missing ACS anywhere in the window preserves the legacy 45/30/25 formula. A zero counts as a recorded score. Demo combat scores are simulated. Neither scoring version estimates rank.

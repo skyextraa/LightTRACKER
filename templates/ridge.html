@@ -101,7 +101,7 @@ function mountain(ms,score){
   if(!reduced())el('numbers').animate([{opacity:0,transform:'translateX(18px)'},{opacity:1,transform:'none'}],{duration:330})
   el('outcome').textContent=m.result+' · '+Math.round(impact(m))+' impact'
   el('outcome').style.color=colors[i]
-  el('numbers').textContent=[m.kills+' / '+m.deaths+' / '+m.assists+' K/D/A',(100*m.headHits/(m.hits||1)).toFixed(1)+'% head hits',m.firstKills+' first kills',m.rounds+' rounds',m.agent||'',Object.entries(m.weaponKills||{}).sort((a,b)=>b[1]-a[1]).slice(0,1).map(([w,k])=>w+' · '+k+' kills').join('')].join('\n')
+  el('numbers').textContent=[m.kills+' / '+m.deaths+' / '+m.assists+' K/D/A',(100*m.headHits/(m.hits||1)).toFixed(1)+'% head hits',m.firstKills+' first kills',m.rounds+' rounds · '+(m.acs==null?'—':Math.round(m.acs))+' ACS',m.agent||'',Object.entries(m.weaponKills||{}).sort((a,b)=>b[1]-a[1]).slice(0,1).map(([w,k])=>w+' · '+k+' kills').join('')].join('\n')
   el('matchCount').textContent=(i+1)+' / '+ms.length
   el('closeMatch').focus({preventScroll:true})
  }

@@ -33,7 +33,7 @@ Section
  CreateShortcut "$SMPROGRAMS\KawaiStats Lite.lnk" "$INSTDIR\KawaiStatsLite.exe" "" "$INSTDIR\logo.ico" 0
  CreateShortcut "$DESKTOP\KawaiStats Lite.lnk" "$INSTDIR\KawaiStatsLite.exe" "" "$INSTDIR\logo.ico" 0
  WriteRegStr HKCU "${REGPATH}" "DisplayName" "KawaiStats Lite"
- WriteRegStr HKCU "${REGPATH}" "DisplayVersion" "1.0.0"
+ WriteRegStr HKCU "${REGPATH}" "DisplayVersion" "1.1.0"
  WriteRegStr HKCU "${REGPATH}" "DisplayIcon" "$INSTDIR\logo.ico"
  WriteRegStr HKCU "${REGPATH}" "InstallLocation" "$INSTDIR"
  WriteRegStr HKCU "${REGPATH}" "UninstallString" '"$INSTDIR\Uninstall.exe"'

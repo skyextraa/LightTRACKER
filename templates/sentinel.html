@@ -1,0 +1,43 @@
+<defs>
+<linearGradient id="arc"><stop stop-color="white"/><stop offset=".4" stop-color="var(--aura,#c4ff86)"/><stop offset="1" stop-color="#ac95ff" stop-opacity="0"/></linearGradient>
+<path id="leaf" d="M0 0Q3 -6 12 -3L10 -1 14 0Q7 6 0 0" fill="#ffb2bc"/>
+</defs>
+<g id="wind">
+{% for i in range(18) %}
+<g transform="translate({{ 620+(i*137)%580 }} {{ 73+(i*71)%273 }})"><use href="#leaf" style="animation-delay:-{{ i*0.47 }}s;animation-duration:{{ 4+i%5 }}s"/></g>
+{% endfor %}
+</g>
+<g id="sentinel" fill="#090b18">
+<path d="M903 203L951 194 963 244 960 293 978 302 943 302 934 250 925 234 890 286 890 304 856 306 877 289 885 248Z"/>
+<path fill="#292842" d="M888 251L912 223 890 266 881 287ZM943 235L958 227 955 284 951 255Z"/>
+<path fill="#17182e" d="M914 180Q871 237 794 227L823 242 789 256Q853 271 903 232L886 261 929 224Z"/>
+<path fill="#494569" d="M909 202Q861 248 810 235Q853 255 909 212"/>
+<path d="M925 171L948 169 1002 265 981 255 994 281 946 245Z"/>
+<g id="cloak">
+<path d="M915 132L889 147 871 185 890 191 910 170 900 214 955 223 950 174 963 195 982 188 969 151 943 133Z"/>
+<path fill="#272841" d="M903 145L886 155 877 177 898 162 906 171 929 146 912 184 916 195 904 201 913 166ZM949 145L967 157 977 184 965 171 953 168 942 188Z"/>
+<path fill="#535371" d="M901 146L885 155 879 167 891 156 903 155ZM947 143L967 154 972 168 960 157Z"/>
+<path fill="#121529" d="M906 196L950 209 953 219 904 206Z"/>
+<path fill="var(--aura,#c4ff86)" d="M916 199L925 201 922 208 913 206Z"/>
+<path d="M916 138L906 123 902 111 892 114 901 100 895 93 910 94 905 80 922 87 936 77 936 86 956 84 947 94 961 100 951 103 955 120 946 115 946 132 937 143Z"/>
+<path fill="#30314c" d="M899 95L915 96 909 86 922 92 933 83 931 90 946 87 928 99 924 96 913 106 917 99Z"/>
+<path fill="#ffcca9" d="M905 113L918 105 916 112 933 104 926 119 911 122Z"/>
+<path d="M906 117L917 118 930 114 919 138 910 129Z"/>
+<path fill="#e3ff98" d="M906 112L918 113 913 116Z"/>
+<path fill="#ef345b" d="M909 129L938 132 950 123 953 136 939 149 916 143Z"/>
+<path fill="#ff8091" d="M910 130L936 135 949 128 937 139Z"/>
+<path fill="#f33960"><animate attributeName="d" dur="2.4s" repeatCount="indefinite" values="M943 132C864 153 829 50 700 123Q769 101 800 120C853 154 887 168 943 141Z;M943 132C844 92 812 172 700 86Q756 153 800 143C865 123 887 153 943 141Z;M943 132C864 153 829 50 700 123Q769 101 800 120C853 154 887 168 943 141Z"/></path>
+<path fill="#a3214d"><animate attributeName="d" dur="3.2s" repeatCount="indefinite" values="M928 136Q853 100 741 171Q837 133 928 144Z;M928 136Q823 177 741 112Q825 192 928 144Z;M928 136Q853 100 741 171Q837 133 928 144Z"/></path>
+</g>
+<g id="blade">
+<path d="M844 160L934 210" stroke="#141528" stroke-width="7"/>
+<path d="M907 179L894 205" stroke="#e4b88c" stroke-width="5"/>
+<path fill="#b1bfff" d="M899 187Q1024 251 1136 244Q1034 264 898 194Z"/>
+<path d="M899 194Q1034 264 1136 244" fill="none" stroke="#fff" stroke-width="2"/>
+<path d="M871 180L884 175 897 188 884 196 873 190Z"/>
+</g>
+</g>
+<g fill="none" stroke="url(#arc)" stroke-linecap="round" id="slash">
+<path pathLength="1" d="M670 286Q884 297 1117 147Q1181 96 1074 110" stroke-width="5"/>
+<path pathLength="1" d="M728 301Q1024 243 1167 112" stroke-width="1.5"/>
+</g>

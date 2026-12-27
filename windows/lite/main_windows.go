@@ -43,7 +43,7 @@ type message struct {
 }
 
 var win, instance, bg, font, large, mono, heading, details, list, search, region, result, caption uintptr
-var fields [8]uintptr
+var fields [9]uintptr
 var groups [3][]uintptr
 var local Profile
 var path string
@@ -177,7 +177,7 @@ func commit(p Profile) bool {
 }
 func record() {
 	var values [7]int
-	for i, h := range fields[1:] {
+	for i, h := range fields[1:8] {
 		v, e := strconv.Atoi(read(h))
 		if e != nil {
 			alert("Fill in every count, including zeroes.", 48)
@@ -185,7 +185,15 @@ func record() {
 		}
 		values[i] = v
 	}
-	m := Match{read(fields[0]), read(result), values[0], values[1], values[2], values[3], values[4], values[5], values[6]}
+	m := Match{read(fields[0]), read(result), values[0], values[1], values[2], values[3], values[4], values[5], values[6], nil}
+	if raw := read(fields[8]); raw != "" {
+		acs, e := strconv.Atoi(raw)
+		if e != nil || acs > 10000 {
+			alert("Enter an ACS value or leave it blank.", 48)
+			return
+		}
+		m.ACS = acsValue(float64(acs))
+	}
 	if !m.valid() {
 		alert("Check map, rounds, first kills and hit counts.", 48)
 		return
@@ -241,7 +249,7 @@ func handle(id int) {
 		runtime.KeepAlive(a)
 		runtime.KeepAlive(b)
 	case 27:
-		demo := []Match{{"Haven", "Win", 19, 11, 4, 21, 3, 17, 58}, {"Bind", "Loss", 13, 16, 5, 20, 2, 10, 49}, {"Split", "Win", 23, 12, 6, 22, 5, 20, 64}}
+		demo := []Match{{"Haven", "Win", 19, 11, 4, 21, 3, 17, 58, acsValue(234)}, {"Bind", "Loss", 13, 16, 5, 20, 2, 10, 49, acsValue(172)}, {"Split", "Win", 23, 12, 6, 22, 5, 20, 64, acsValue(301)}}
 		draw(report("Demo", demo))
 	}
 }
@@ -319,10 +327,10 @@ func main() {
 	label(1, "REGION", 18, 101, 240, 22, font)
 	region = combo(1, 18, 128, 240, []string{"AP", "EU", "NA", "KR", "BR", "LATAM"})
 	button(1, "Load ranks", 21, 268, 126, 200)
-	for i, s := range []string{"Map", "Kills", "Deaths", "Assists", "Rounds", "First kills", "Head hits", "All hits"} {
-		x, y := 18+i%4*107, 94+i/4*58
-		label(2, s, x, y, 100, 20, font)
-		fields[i] = input(2, 40+i, x, y+22, 100, i > 0)
+	for i, s := range []string{"Map", "Kills", "Deaths", "Assists", "Rounds", "First kills", "Head hits", "All hits", "ACS (opt.)"} {
+		x, y := 18+i%5*85, 94+i/5*58
+		label(2, s, x, y, 81, 20, font)
+		fields[i] = input(2, 40+i, x, y+22, 81, i > 0)
 	}
 	result = combo(2, 446, 116, 108, []string{"Win", "Loss", "Draw"})
 	button(2, "Log game", 22, 446, 172, 108)
