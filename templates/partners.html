@@ -1,0 +1,92 @@
+<style>
+#pairing{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin:16px 0}
+#pairing article{min-width:0;background:#16181f;padding:20px;border:1px solid #ffffff16;border-radius:16px}
+#pairing h2{margin:0 0 8px;font-size:21px}
+#pairing img{width:100%;height:auto;border-radius:10px;display:block;margin-bottom:12px}
+#pairing select{max-width:100%;padding:7px}
+#pairing small{display:block;line-height:1.5}
+#duos>div{display:grid;grid-template-columns:minmax(0,1fr) 22% 22% 17%;align-items:center;padding:13px 0;gap:3px;border-bottom:1px solid #ffffff17;font-size:14px}
+#duos span{overflow-wrap:anywhere}
+#duos>div:first-child{font-size:12px;color:#bbc0cc}
+#duos>div:nth-child(2){color:var(--green);font-weight:bold}
+#rankPlot svg{display:block;width:100%}
+@media(max-width:820px){ #pairing{grid-template-columns:1fr}#pairing article{padding:14px}}
+</style>
+<section id="pairing">
+<article><div id="playerArt"></div><h2>Act rank</h2><select id="actChoice" aria-label="Choose act"></select><div id="rankPlot"></div><small id="rankNote"></small></article>
+<article><h2>Best teammates</h2><small id="pairNote"></small><div id="duos"></div><small>Ranked by win rate over at least 3 shared games. K/D is yours in those games.</small></article>
+</section>
+<script>
+function partners(ms){
+ const demo=profile===sample||profile===luna
+ const games=profile.matches, last=games.at(-1)
+ const art=$('playerArt'),id=last.playerCard
+ const src=demo?'/example-card.png':typeof id==='string'&&/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)?'https://media.valorant-api.com/playercards/'+id.toLowerCase()+'/wideart.png':''
+ if(art.dataset.src!==src){
+  art.replaceChildren();art.dataset.src=src
+  if(src){
+   const img=new Image()
+   img.alt=demo?'Example player card':'Player card from latest recorded match'
+   img.onerror=()=>img.remove()
+   img.src=src;art.append(img)
+  }
+ }
+ const acts=new Map(),mates=new Map()
+ games.forEach((m,i)=>{
+  const key=demo?(i<10?'Demo act 1':'Demo act 2'):m.actId||'Unknown act'
+  if(!acts.has(key))acts.set(key,[])
+  acts.get(key).push(m)
+ })
+ const choose=$('actChoice'),previous=choose.value
+ choose.replaceChildren()
+ for(const [key,list] of [...acts].reverse()){
+  const label=demo?key:(list.at(-1).actName||key.slice(0,12))
+  choose.add(new Option(label+' · '+list.length+' games',key))
+ }
+ if(acts.has(previous))choose.value=previous
+ choose.onchange=()=>{
+  const list=acts.get(choose.value),plot=$('rankPlot')
+  const good=t=>Number.isInteger(t)&&t>=3&&t<=27
+  const tiers=list.map(m=>m.tier).filter(good)
+  plot.replaceChildren()
+  $('rankNote').textContent=tiers.length?'Recorded tiers, oldest to newest · Peak '+rank(Math.max(...tiers)):'No recorded ranks in this selection.'
+  if(!tiers.length)return
+  const min=Math.max(3,Math.min(...tiers)-1),max=Math.min(27,Math.max(...tiers)+1)
+  const y=t=>150-130*(t-min)/(max-min)
+  let svg='',prev
+  for(let t=min;t<=max;t+=Math.ceil((max-min)/5)){
+   svg+='<text x="0" y="'+(y(t)+5)+'" fill="#bac1d2" font-size="14">'+rank(t)+'</text><path d="M98 '+y(t)+'H460" stroke="#343540"/>'
+  }
+  list.forEach((m,i)=>{
+   if(!good(m.tier)){prev=null;return}
+   const pt=(100+353*i/Math.max(1,list.length-1))+','+y(m.tier)
+   if(prev)svg+='<path d="M'+prev+' L'+pt+'" stroke="#baff80" stroke-width="2"/>'
+   svg+='<circle cx="'+pt.split(',')[0]+'" cy="'+y(m.tier)+'" r="4" fill="#baff80"><title>Match '+(i+1)+' · '+rank(m.tier)+'</title></circle>'
+   prev=pt
+  })
+  plot.innerHTML='<svg viewBox="0 0 470 175" role="img" aria-label="Rank by match">'+svg+'</svg>'
+ }
+ choose.onchange()
+ ms.forEach((m,i)=>{
+  const j=games.length-ms.length+i
+  const names=demo?['Mochi#01','Sky#ACE','Yuki#JP','Rei#07'].filter((_,k)=>(j+k*3)%(k+2)===0):Array.isArray(m.teammates)?m.teammates:[]
+  for(const name of new Set(names)){
+   if(typeof name!=='string'||!name.trim()||name===profile.player)continue
+   if(!mates.has(name))mates.set(name,[])
+   mates.get(name).push(m)
+  }
+ })
+ const rate=a=>a.filter(m=>m.result==='Win').length/a.length
+ const rows=[...mates].filter(([,a])=>a.length>=3).sort(([,a],[,b])=>rate(b)-rate(a)||b.length-a.length)
+ $('pairNote').textContent=(demo?'Demo teammates':'Shared profiles')+' · Last '+ms.length+' matches'
+ const table=$('duos');table.replaceChildren()
+ function row(cells){
+  const r=document.createElement('div')
+  for(const text of cells){const s=document.createElement('span');s.textContent=text;r.append(s)}
+  table.append(r)
+ }
+ if(!rows.length){table.textContent='No teammates with 3 shared matches yet.';return}
+ row(['Riot ID','Wins / games','Win rate','Your K/D'])
+ for(const [name,a] of rows.slice(0,8))row([name,a.filter(m=>m.result==='Win').length+' / '+a.length,Math.round(100*rate(a))+'%',(a.reduce((s,m)=>s+m.kills,0)/Math.max(1,a.reduce((s,m)=>s+m.deaths,0))).toFixed(2)])
+}
+</script>

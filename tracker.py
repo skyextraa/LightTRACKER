@@ -25,10 +25,30 @@ def connect():
     return sqlite3.connect(db)
 def query(c,sql,args):
     return c.execute(sql.replace('?', '%s') if url else sql,args)
+def team_table(c):
+    c.execute("""CREATE TABLE IF NOT EXISTS shared_teams(
+        uid TEXT NOT NULL, game TEXT NOT NULL, side TEXT NOT NULL,
+        position INTEGER NOT NULL, PRIMARY KEY(game,side,uid))""")
+    c.execute("CREATE INDEX IF NOT EXISTS shared_player ON shared_teams(uid)")
+
+def clear_teams(c,uid):
+    team_table(c)
+    query(c,'DELETE FROM shared_teams WHERE uid=?',(uid,))
+
+def attach_teammates(c,uid,matches):
+    rows=query(c,"""SELECT a.position,p.data FROM shared_teams a
+        JOIN shared_teams b ON a.game=b.game AND a.side=b.side AND a.uid<>b.uid
+        JOIN profiles p ON p.uid=b.uid WHERE a.uid=?""",(uid,))
+    for pos,raw in rows:
+        other=json.loads(raw)
+        if other.get('matches') and 0<=pos<len(matches):
+            matches[pos].setdefault('teammates',[]).append(other['player'])
+
 if env('VERCEL') and not url:
     ready=False
 else:
     with connect() as c:
+        team_table(c)
         c.execute('CREATE TABLE IF NOT EXISTS profiles(uid TEXT PRIMARY KEY, tag TEXT UNIQUE, data TEXT)')
 
 @app.after_request
@@ -39,6 +59,10 @@ def protect(r):
 @app.get('/riot.txt')
 def riot_verification():
     return send_file('templates/riot.txt', mimetype='text/plain')
+
+@app.get('/example-card.png')
+def example_card():
+    return send_file('templates/example-card.png', mimetype='image/png')
 
 @app.get('/logo.svg')
 def logo():
@@ -108,6 +132,9 @@ def profile():
         return jsonify(error='No public profile in this region. Try All or check the Riot ID.'),404
     if not app.config['MATCH_ACCESS'] or not data.get('matches'):
         return jsonify(player=data['player'],region=data['region'],lookupOnly=True)
+    with connect() as c:
+        team_table(c)
+        attach_teammates(c,uid,data['matches'])
     return jsonify(data)
 
 @app.post('/login')
@@ -200,7 +227,11 @@ def session_matches():
             game=riot(region,'match/v1/matches/'+quote(item['matchId'],safe=''))
             if not game['matchInfo']['isCompleted']:
                 break
-            m=summary(game,uid,content(region)[0])
+            labels,acts=content(region)
+            m=summary(game,uid,labels)
+            if m.get('actId'):
+                m['actName']=next((a.get('name') for a in acts
+                                   if str(a.get('id')).lower()==m['actId'].lower()),None)
             if m['rounds']:
                 out.append(m)
         return jsonify(player=data['player'],matches=out)
@@ -236,7 +267,8 @@ def summary(game,uid,labels=None):
                 ('Loss' if any(t['won'] for t in game['teams']) else 'Draw'),
                 acs=s['score']/s['roundsPlayed'] if s.get('score') is not None and s['roundsPlayed'] else None,
                 kills=s['kills'],assists=s['assists'],deaths=s['deaths'],rounds=s['roundsPlayed'],
-                firstKills=first,headHits=head,hits=hits,tier=p.get('competitiveTier',0))
+                firstKills=first,headHits=head,hits=hits,tier=p.get('competitiveTier') or 0,
+                actId=info.get('seasonId'),playerCard=p.get('playerCard'))
 
 def sync(account,region):
     uid=account['puuid']
@@ -247,9 +279,10 @@ def sync(account,region):
         return r.json()
     history=get('match/v1/matchlists/by-puuid/'+quote(uid,safe=''))['history']
     labels={}
+    acts=[]
     if ready and key:
         try:
-            labels=content(region)[0]
+            labels,acts=content(region)
         except (requests.RequestException,ValueError,KeyError,TypeError):
             pass
     matches=[]
@@ -260,7 +293,12 @@ def sync(account,region):
         game=get('match/v1/matches/'+quote(item['matchId'],safe=''))
         if game['matchInfo']['isCompleted']:
             m=summary(game,uid,labels)
+            if m.get('actId'):
+                m['actName']=next((a.get('name') for a in acts
+                                   if str(a.get('id')).lower()==m['actId'].lower()),None)
             if m['rounds']:
+                m['_game']=item['matchId']
+                m['_side']=next(p['teamId'] for p in game['players'] if p['puuid']==uid)
                 matches.append(m)
         if len(matches)==30:
             break
@@ -273,6 +311,12 @@ def publish_profile(account,region,matches):
     tag=account['gameName']+'#'+account['tagLine']
     data=dict(player=tag,matches=matches,region=region,updated=int(time.time()))
     with connect() as c:
+        clear_teams(c,uid)
+        for pos,m in enumerate(matches):
+            game,side=m.pop('_game',None),m.pop('_side',None)
+            if game and side:
+                query(c,'INSERT INTO shared_teams(uid,game,side,position) VALUES(?,?,?,?)',
+                      (uid,game,side,pos))
         query(c,'INSERT INTO profiles VALUES(?,?,?) ON CONFLICT(uid) DO UPDATE SET tag=excluded.tag,data=excluded.data',
                   (uid,tag.casefold(),json.dumps(data)))
     session.clear()
@@ -293,6 +337,7 @@ def complete():
         account=me.json()
         if session.pop('removing',False):
             with connect() as c:
+                clear_teams(c,account['puuid'])
                 query(c,'DELETE FROM profiles WHERE uid=?',(account['puuid'],))
             session.clear()
             return redirect('/contact?removed=1')
@@ -308,6 +353,7 @@ def complete():
 def logout():
     if request.form.get('remove') and session.get('uid'):
         with connect() as c:
+            clear_teams(c,session['uid'])
             query(c,'DELETE FROM profiles WHERE uid=?',(session['uid'],))
     session.clear()
     return redirect('/')

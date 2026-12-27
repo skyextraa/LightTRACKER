@@ -6,6 +6,7 @@
     }
   },
   "rewrites": [
+    {"source": "/example-card.png", "destination": "/api/index?_route=example-card.png"},
     {"source": "/act", "destination": "/api/index?_route=act"},
     {"source": "/ladder", "destination": "/api/index?_route=ladder"},
     {"source": "/session-matches", "destination": "/api/index?_route=session-matches"},
