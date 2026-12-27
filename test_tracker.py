@@ -38,3 +38,21 @@ class TrackerTest(unittest.TestCase):
                 s['uid']='u'
             browser.post('/logout',data={'remove':'yes'})
             self.assertEqual(browser.get(path).status_code,404)
+
+    def test_removal_without_publication(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(tracker,'db',tmp+'/test.sqlite'), patch.object(tracker,'ready',True), patch.object(tracker,'url',None), patch.object(tracker.requests,'get') as get, patch.object(tracker.requests,'post') as post, patch.object(tracker,'sync') as sync:
+            with tracker.connect() as db:
+                db.execute('CREATE TABLE profiles(uid TEXT PRIMARY KEY, tag TEXT UNIQUE,data TEXT)')
+                db.executemany('INSERT INTO profiles VALUES(?,?,?)',[('first','a','{}'),('other','b','{}')])
+            browser=tracker.app.test_client()
+            self.assertEqual(browser.post('/login',data={'remove':'yes','publish':'yes'}).status_code,400)
+            self.assertEqual(browser.post('/login',data={'remove':'yes'}).status_code,302)
+            with browser.session_transaction() as s:
+                state=s['state']
+            post.return_value.json.return_value={'access_token':'mock'}
+            get.return_value.json.return_value={'puuid':'first'}
+            result=browser.get('/callback',query_string={'code':'mock','state':state})
+            self.assertEqual(result.location,'/contact?removed=1')
+            sync.assert_not_called()
+            with tracker.connect() as db:
+                self.assertEqual(db.execute('SELECT uid FROM profiles').fetchall(),[('other',)])

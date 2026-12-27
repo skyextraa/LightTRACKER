@@ -8,7 +8,7 @@ if not url:
     server=create_server(app,host='127.0.0.1',port=8765)
     Thread(target=server.run,daemon=False).start()
     url='http://127.0.0.1:8765/'
-    print('Close this terminal to stop Light Tracker.')
+    print('Close this terminal to stop LightSTATS.')
 elif urlparse(url).scheme!='https':
     raise ValueError('Use an HTTPS deployment URL')
 for root in ('ProgramFiles(x86)','ProgramFiles','LOCALAPPDATA'):

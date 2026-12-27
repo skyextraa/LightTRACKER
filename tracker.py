@@ -2,7 +2,7 @@ import json, os, secrets, sqlite3, time
 from urllib.parse import urlencode, quote
 from pathlib import Path
 import requests
-from flask import Flask, request, session, redirect, abort, jsonify, send_file
+from flask import Flask, request, session, redirect, abort, jsonify, send_file, render_template
 
 app = Flask(__name__)
 env = os.getenv
@@ -38,7 +38,15 @@ def logo():
 @app.get('/player')
 @app.get('/')
 def home():
-    return send_file('templates/index.html')
+    return render_template('index.html')
+
+@app.get('/privacy')
+@app.get('/terms')
+@app.get('/contact')
+def legal():
+    page=request.path[1:]
+    titles={'privacy':'Privacy Policy','terms':'Terms of Service','contact':'Contact & support'}
+    return render_template('legal.html',page=page,title=titles[page],ready=ready)
 
 @app.get('/status')
 def status():
@@ -77,9 +85,11 @@ def profile():
 @app.post('/login')
 def login():
     shard=request.form.get('region')
-    if not ready or shard not in ('na','eu','ap','kr','br','latam') or request.form.get('publish')!='yes':
+    remove=request.form.get('remove')=='yes'
+    publish=request.form.get('publish')=='yes'
+    if not ready or remove==publish or (publish and shard not in ('na','eu','ap','kr','br','latam')):
         abort(400)
-    session.update(state=secrets.token_urlsafe(), region=shard, start=time.time())
+    session.update(removing=remove,state=secrets.token_urlsafe(), region=shard, start=time.time())
     return redirect('https://auth.riotgames.com/authorize?'+urlencode(dict(
         client_id=client, redirect_uri=callback,response_type='code',scope='openid',state=session['state'])))
 
@@ -146,7 +156,13 @@ def complete():
         me=requests.get('https://americas.api.riotgames.com/riot/account/v1/accounts/me',
                         headers={'Authorization':'Bearer '+token.json()['access_token']},timeout=10)
         me.raise_for_status()
-        sync(me.json(),session['region'])
+        account=me.json()
+        if session.pop('removing',False):
+            with connect() as c:
+                query(c,'DELETE FROM profiles WHERE uid=?',(account['puuid'],))
+            session.clear()
+            return redirect('/contact?removed=1')
+        sync(account,session['region'])
     except (requests.RequestException,ValueError,KeyError,TypeError,StopIteration,sqlite3.Error):
         return redirect('/?sync=failed')
     return redirect('/?mine=1')

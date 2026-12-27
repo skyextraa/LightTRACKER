@@ -1,0 +1,45 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{ title }} · LightSTATS</title><link rel="icon" href="/logo.svg">
+<style>
+body{background:#0b0b11;color:#cdcdd9;margin:0;font:17px/1.65 Arial,sans-serif}
+main{width:min(720px,90%);margin:40px auto 80px}
+a{color:#baff80;text-underline-offset:4px}h1,h2{color:white;line-height:1.15}
+h1{font-size:clamp(36px,6vw,60px);letter-spacing:-.05em;margin:44px 0 20px}h2{font-size:22px;margin:35px 0 8px}p{margin:8px 0}
+.brand{display:flex;align-items:center;gap:10px;font:bold italic 21px Arial;text-decoration:none;color:white}
+button{background:#baff80;color:#111;border:none;padding:13px 20px;border-radius:22px;font-weight:bold;cursor:pointer}
+aside{padding:20px;background:#191922;border-radius:16px;margin:24px 0}
+</style>
+<main><a class="brand" href="/"><img alt="" width="42" src="/logo.svg">LightSTATS</a>
+<h1>{{ title }}</h1>
+{% if page=='privacy' %}
+<p>You can <a href="/player?demo=0">try the demo</a> without an account. The sample profiles use fictional match data.</p>
+<h2>Search and local imports</h2>
+<p>When search is enabled, we send the Riot ID you enter to Riot to find a matching account. Only profiles shared by their owners appear. Search terms may remain in your browser history and hosting logs.</p>
+<p>The dashboard processes imported JSON in your browser. It saves a copy in local storage on this device. Choose Return to demo on the home dashboard or clear site data to remove that copy.</p>
+<h2>Linking an account</h2>
+<p>When available, Riot Sign On verifies your identity. Riot handles your password. We use a temporary token to identify your account, then discard it. We use a signed session cookie for login and account management.</p>
+<p>When you choose to publish, we store your Riot account identifier, Riot ID, region, update time and up to 30 competitive match summaries. These include map, outcome, rounds, rank, kills, deaths, assists, hit counts and first kills. Anyone who finds your public profile can see your Riot ID, region, match summaries and derived scores. We keep the account identifier internal for matching and deletion.</p>
+<h2>Storage and control</h2>
+<p>The hosted service uses its hosting and database providers to process requests and store profiles. They may retain technical logs or backups under their own policies. A local installation uses its configured database. Signing out leaves your public profile in place. Publishing again refreshes it.</p>
+<p>We keep your profile until you delete it. <a href="/contact#remove">Remove your profile</a> to delete the active database record. This cannot erase copies others already saved. <a href="/contact">Contact us</a> with questions.</p>
+{% elif page=='terms' %}
+<p>Use LightSTATS for personal review of completed VALORANT matches. By using the service you agree to these terms and the <a href="/privacy">Privacy Policy</a>.</p>
+<h2>Accounts and fair play</h2>
+<p>Link only an account you own. Import only data you have permission to use. Follow <a href="https://www.riotgames.com/en/terms-of-service">Riot’s Terms of Service</a>. Do not use the service for opponent scouting, harassment, scraping, circumventing privacy controls or gaining a live competitive advantage.</p>
+<h2>How to read your stats</h2>
+<p>Kawai Score is an experimental training measure. It does not determine Riot rank or matchmaking. Peak rank covers only the selected matches. Personal position compares your own match windows. Data may be delayed, incomplete or inaccurate.</p>
+<h2>Service availability</h2>
+<p>Features may change or become unavailable, including when Riot limits API access. We may limit abusive requests. You can stop using the service and <a href="/contact#remove">delete your profile</a> at any time. These terms do not limit rights you have under applicable law.</p>
+{% else %}
+<h2>Report a problem</h2>
+<p>Use our <a href="https://github.com/skyextraa/LightTRACKER/issues/new">GitHub issue tracker</a> for general questions and bug reports. Include the page, browser and steps to reproduce the problem.</p>
+<aside>GitHub issues are public. Leave out your Riot ID, email, passwords, tokens, API keys and private screenshots.</aside>
+<h2 id="remove">Remove your public profile</h2>
+{% if request.args.get('removed')=='1' %}<p role="status">Removal complete. No public profile remains for the verified account.</p>
+{% elif ready %}
+<p>Verify ownership through Riot. This permanently deletes your saved LightSTATS profile and signs you out. It does not publish or refresh any stats or change your Riot account.</p>
+<form action="/login" method="post"><p><label><input type="checkbox" name="remove" value="yes" required> I want to delete my public profile.</label></p><button>Verify with Riot and delete</button></form>
+{% else %}<p>Riot verification is unavailable on this installation. If you shared a profile, use the installation where you published it. If you are still signed in there, open your account menu and choose Delete public profile.</p>{% endif %}
+<h2>Clear local imports</h2><p>Open the <a href="/">home dashboard</a> and choose Return to demo, or clear this site’s storage in your browser.</p>
+{% endif %}
+</main>{% include 'footer.html' %}</html>
