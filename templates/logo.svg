@@ -1,9 +1,18 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
 <title>KawaiStats</title>
-<style>@media(prefers-reduced-motion:no-preference){rect{transform-origin:50% 51px;animation:up .55s both}rect:nth-child(2){animation-delay:.12s}rect:nth-child(3){animation-delay:.24s}@keyframes up{from{transform:scaleY(.04)}}}</style>
+<style>
+@media(prefers-reduced-motion:no-preference){
+rect{transform-origin:50% 51px;animation:meter 2.8s ease-in-out infinite}
+rect:nth-child(2){animation-delay:.22s}
+rect:nth-child(3){animation-delay:.44s}
+@keyframes meter{0%,55%,100%{transform:scaleY(1)}24%{transform:scaleY(.22)}40%{transform:scaleY(1.12)}}
+.eyes{transform-origin:50px 61px;animation:blink 5s infinite}
+@keyframes blink{0%,86%,92%,100%{transform:scaleY(1)}89%{transform:scaleY(.07)}}
+}
+</style>
 <path fill="#0d0c15" stroke="#9aff09" stroke-width="4" d="M13 7Q25 15 35 26Q50 23 65 26Q75 15 87 7Q96 32 90 50L97 65 90 69 86 81 69 91 50 97 31 91 14 81 10 69 3 65 10 50Q4 32 13 7Z"/>
 <g fill="#9aff09"><rect x="38" y="43" width="6" height="8"/><rect x="47" y="38" width="6" height="13"/><rect x="56" y="33" width="6" height="18"/>
-<path id="eye" d="M19 53L30 57 32 66 34 59 43 64Q27 77 19 53Z"/><use href="#eye" transform="translate(100) scale(-1 1)"/>
+<g class="eyes"><path id="eye" d="M19 53L30 57 32 66 34 59 43 64Q27 77 19 53Z"/><use href="#eye" transform="translate(100) scale(-1 1)"/></g>
 <path d="M46 70Q50 68 54 70L50 75Z M9 66L28 71 11 70ZM12 74L29 74 13 78ZM91 66L72 71 89 70ZM88 74L71 74 87 78Z"/></g>
 <path d="M40 75Q44 83 50 74Q56 83 60 75" stroke="#9aff09" stroke-width="3" fill="none"/>
 </svg>
