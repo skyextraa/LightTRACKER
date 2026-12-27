@@ -56,6 +56,7 @@ body.still .fly{transform:translateX(862px)}
 <form method=post action="/login" id=oauth hidden><select name=region aria-label=Region><option>na</option><option>eu</option><option>ap</option><option>kr</option><option>br</option><option>latam</option></select><p><label><input type=checkbox required name=publish value=yes> Publish my Riot ID and selected region on KawaiStats. This replaces my existing profile.</label></p>{% if config.MATCH_ACCESS %}<p><label><input type=checkbox name=stats value=yes> Also share recent competitive stats, act, player card and shared team results with other participating players on public profiles. Allow completed-match session tracking.</label></p>{% endif %}<p><label>Leaving stats disabled removes previously published match summaries.</label></p><button class=primary>Continue with Riot ↗</button></form>
 <form method=post action="/logout" hidden id=manage><button type=button onclick="account.close();searchPlayer(me)">My stats</button> <button>Sign out</button> <button name=remove value=yes>Delete public profile</button></form></dialog>
 <section id=result hidden><a href="/">← New search</a><div id=message role=status></div></section><main>{% include 'ridge.html' %}<div class=row><div><h1 id=nameTitle></h1><p id=subtitle></p></div><div class="tabs push" id=tabs></div></div>
+{% include 'pass.html' %}
 <div id=tools>
 <button onclick="tool('loadout')">Agents &amp; weapons</button>
 <button onclick="tool('sessionView')">Session tracker</button>
@@ -141,6 +142,14 @@ $('subtitle').textContent=([sample,luna].includes(profile)?'Demo profile':profil
 $('tabs').replaceChildren()
 for(let count of new Set([20,25,30,len].filter(x=>x<=len))){
 let b=document.createElement('button');b.textContent=count+' games';b.className=count===n?'active':'';b.onclick=()=>{n=count;render()};$('tabs').append(b)}
+const makePass=document.createElement('button')
+makePass.id='makePass'
+makePass.textContent='Player card ↓'
+makePass.onclick=playerPassPreview
+const summary=document.createElement('span')
+summary.id='passSummary'
+$('tabs').append(summary,makePass)
+playerPassPreview(true)
 $('score').textContent=score;extras(ms,score);quick(ms);partners(ms);if(location.pathname==='/player')mountain(ms,score)
 $('summary').textContent=ms.filter(m=>m.result==='Win').length+' wins · '+ms.filter(m=>m.result==='Loss').length+' losses · '+t.rounds+' rounds'
 $('cards').innerHTML=[['Combat score',acs===null?'0%':'30%',combat,acs===null?'Missing ACS · original weights':'Target · 300 ACS','#ffae94'],['Aim',acs===null?'45%':'30%',aim(t),(100*t.headHits/(t.hits||1)).toFixed(1)+'% head hits','#c1fa78'],['First blood',acs===null?'30%':'20%',opening(t),t.firstKills+' opening kills in '+t.rounds+' rounds','#83d9ff'],['Consistency',acs===null?'25%':'20%',stable,sd.toFixed(1)+' points standard deviation','#c0a6ff']].map(([title,w,v,desc,c])=>`<article style="--c:${c}"><div class=row><h2>${title}</h2><small class=push>${w} weight</small></div><div class=number style="color:var(--c)">${title==='Combat score'?(acs===null?'—':Math.round(acs)) : Math.round(v)} <small>${title==='Combat score'?'ACS':'/ 100'}</small></div><small>${desc}</small><progress value="${v}" max=100></progress></article>`).join('')

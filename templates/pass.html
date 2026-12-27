@@ -1,0 +1,123 @@
+<style>
+#passDialog{width:min(96vw,610px);max-width:96vw;max-height:94dvh;padding:15px;border:1px solid #373747;border-radius:18px;background:#11121b;color:white}
+#passDialog::backdrop{background:#05060be0}
+#passDialog canvas{display:block;width:100%;height:auto;max-height:69dvh;object-fit:contain;margin:10px auto}
+#passDialog summary{cursor:pointer;color:#c1fa78}
+#passDialog details{font-size:14px;line-height:1.5}
+#passDialog .row{justify-content:space-between}
+#passDialog a:not([hidden]){display:inline-block;background:var(--green);color:#0b0b11;padding:11px 16px;border-radius:12px;text-decoration:none;font-weight:bold}
+body.player #tabs{width:100%;flex-wrap:wrap}
+#passSummary{flex:1;text-align:center;color:#b8a2ff;overflow-wrap:anywhere;font-size:14px}
+@media(max-width:900px){ #passSummary{order:2;flex-basis:100%} }
+#makePass{background:var(--green);color:#0b0b11;font-weight:bold;white-space:nowrap}
+</style>
+<dialog id="passDialog" aria-label="KawaiStats player card">
+<div class="row"><button onclick="this.closest('dialog').close()">Close</button><a id="savePass" download="KawaiStats.png">Save PNG</a></div>
+<canvas width="1080" height="1350" id="playerPass" aria-label="Player stats and KawaiStats achievements"></canvas>
+<div role="status" id="cardMsg"></div>
+<details><summary>How mastery and badges work</summary>
+<p>These are unofficial KawaiStats ratings for the selected matches. The most played agent wins ties by win rate. Specialist requires 5 games with at least 50% wins. Master requires 10 games with at least 60% wins. Otherwise the agent is marked Learning.</p>
+<p>Hot streak requires 3 consecutive wins. Heavy hitter requires 25 kills in a match. Deadeye requires 30% head hits from at least 50 hits. First strike requires 50 opening kills across the selection. Wingmate requires 10 assists in a match.</p>
+</details>
+</dialog>
+<script>
+async function playerPassPreview(summaryOnly=false){
+ const dialog=$('passDialog'),canvas=$('playerPass'),ctx=canvas.getContext('2d'),save=$('savePass')
+ const a=profile.matches.slice(-n),count=a.length,last=a.at(-1)
+ const player=profile.player,demo=profile===sample||profile===luna
+ const add=k=>a.reduce((v,m)=>v+m[k],0)
+ const kills=add('kills'),deaths=add('deaths'),first=add('firstKills'),hits=add('hits'),assists=add('assists')
+ const head=100*add('headHits')/Math.max(1,hits),kd=kills/Math.max(1,deaths)
+ const win=b=>b.filter(m=>m.result==='Win').length,rate=b=>100*win(b)/b.length
+ const record=b=>win(b)+'/'+b.length+' wins'
+ function split(key){
+  const groups=new Map()
+  for(const m of a){
+   const name=m[key]
+   if(typeof name!=='string'||!name.trim()||name==='Unknown')continue
+   if(!groups.has(name))groups.set(name,[])
+   groups.get(name).push(m)
+  }
+  return Array.from(groups.values())
+ }
+ const agent=split('agent').sort((x,y)=>y.length-x.length||rate(y)-rate(x))[0]
+ const maps=split('map').filter(b=>b.length>=3).sort((x,y)=>rate(y)-rate(x)||y.length-x.length)
+ const roles={Controller:'Omen Astra Brimstone Viper Harbor Clove',Duelist:'Raze Reyna Phoenix Jett Yoru Neon Iso Waylay',Sentinel:'Sage Cypher Chamber Killjoy Deadlock Vyse',Initiator:'Sova Skye Fade Breach Gekko KAY/O Tejo'}
+ const role=agent&&Object.keys(roles).find(k=>roles[k].split(' ').includes(agent[0].agent))
+ const style=count<3?'Finding form':first>=.16*add('rounds')?'Entry fragger':head>=30&&hits>=50?'Sharpshooter':assists>=7*count?'Playmaker':kd>=1.2?'Duel specialist':'All-rounder'
+ const tip=style==='Entry fragger'?first+' opening kills in '+add('rounds')+' rounds. Call the next swing for a trade.':style==='Sharpshooter'?head.toFixed(1)+'% head hits. Hold a second angle after the first pick.':style==='Playmaker'?'You set up '+assists+' assists. Call your utility before the push.':style==='Duel specialist'?kills+' kills in '+count+' matches. Reposition after your first duel.':first+' first kills and '+assists+' assists. Pair up for the next entry.'
+ const awards=[]
+ let streak=0,best=0
+ for(const m of a){streak=m.result==='Win'?streak+1:0;best=Math.max(best,streak)}
+ const max=k=>Math.max(...a.map(m=>m[k]))
+ if(best>=3)awards.push('Hot streak   /   '+best+' wins in a row')
+ if(max('kills')>=25)awards.push('Heavy hitter   /   '+max('kills')+' kills in one game')
+ if(head>=30&&hits>=50)awards.push('Deadeye   /   '+head.toFixed(1)+'% head hits')
+ if(first>=50)awards.push('First strike   /   '+first+' opening kills')
+ if(max('assists')>=10)awards.push('Wingmate   /   '+max('assists')+' assists in one game')
+ const level=agent?(agent.length>=10&&rate(agent)>=60?'Master':agent.length>=5&&rate(agent)>=50?'Specialist':'Learning'):''
+ if(summaryOnly===true){
+  $('passSummary').textContent=style+(agent?'  /  '+agent[0].agent+' · '+level:'')+'  /  '+awards.length+(awards.length===1?' badge':' badges')
+  return
+ }
+ const lime='#baff80',purple='#b8a2ff',white='#f6f7ff',gray='#abb0c5',bg='#0b0b11'
+ function box(x,y,w,h,c,r=16){ctx.fillStyle=c;ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill()}
+ function text(s,x,y,w,size,color=white,bold=true){
+  ctx.fillStyle=color;ctx.font=(bold?'700 ':'400 ')+size+'px Arial';ctx.textBaseline='middle'
+  ctx.fillText(s,x,y+(size+10)/2,w)
+ }
+ save.hidden=true;save.removeAttribute('href')
+ $('cardMsg').textContent='Preparing player card…'
+ canvas.width=1080
+ dialog.showModal()
+ const ticket=dialog.dataset.ticket=String(Number(dialog.dataset.ticket||0)+1)
+ async function asset(url){const i=new Image();i.src=url;try{await i.decode();return i}catch{return null}}
+ const [art,logo]=await Promise.all([asset('/pass-art.png'),asset('/logo.svg')])
+ if(!dialog.open||ticket!==dialog.dataset.ticket)return
+ box(0,0,1080,1350,bg,0)
+ if(art)ctx.drawImage(art,0,0,1080,370)
+ const shade=ctx.createLinearGradient(0,0,820,0)
+ shade.addColorStop(0,'#0b0b11ed');shade.addColorStop(1,'#0b0b1100');ctx.fillStyle=shade;ctx.fillRect(0,0,820,370)
+ if(logo)ctx.drawImage(logo,48,32,54,54)
+ text('KawaiStats',110,35,310,31)
+ text((demo?'DEMO   /   ':'')+'LAST '+count+' MATCHES',52,106,650,21,purple)
+ text(player,46,148,688,68)
+ text(style,48,239,680,45,lime)
+ text(tip,50,318,990,23,white,false)
+ box(48,383,984,126,'#1c1d2b')
+ text('KAWAI SCORE',72,403,230,19,purple);text(calculate(a).score,70,433,220,44,lime)
+ text('LATEST RANK',322,403,385,19,purple);text(ratingLabel(last).split('(')[0],320,441,411,27)
+ text('PEAK IN VIEW',751,403,250,19,purple);text(rank(max('tier'))||'—',749,441,265,27)
+ const acs=averageCombat(a)
+ const vals=[deaths?kd.toFixed(2):kills+' / 0',hits?head.toFixed(1)+'%':'—',acs===null?'—':Math.round(acs),rate(a).toFixed(1)+'%']
+ vals.forEach((v,i)=>{const left=52+249*i;text(['K / D','HEAD HITS','AVG ACS','WIN RATE'][i],left,551,220,19,gray);text(v,left-2,583,225,42)})
+ text('RECENT FORM',52,669,235,19,gray)
+ a.forEach((m,i)=>box(274+752*i/count,671,752/count-5,25,m.result==='Win'?lime:m.result==='Loss'?'#ff859c':gray,5))
+ box(48,740,475,216,'#1a2026');box(540,740,492,216,'#211e31')
+ text('AGENT MASTERY',72,762,410,19,lime)
+ text(agent?agent[0].agent+'  /  '+(role||'Agent'):'No agent recorded',70,806,433,28)
+ if(agent){
+
+  text(level+'   ·   '+record(agent),71,865,430,23,lime);text('Most played in this selection',71,906,423,19,gray,false)
+ }
+ text('MAP REPORT   /   3+ GAMES',565,762,438,19,purple)
+ text(maps.length?maps[0][0].map+'   ·   '+record(maps[0]):'More games needed',563,806,445,27)
+ if(maps.length>1&&rate(maps[0])>rate(maps.at(-1))){
+  text('Practice next',565,864,440,20,gray,false);text(maps.at(-1)[0].map+'   ·   '+record(maps.at(-1)),565,897,438,22,purple)
+ }
+ text('ACHIEVEMENTS   /   '+awards.length,52,994,720,22,lime)
+ if(!awards.length)text('Next target   /   Win three matches in a row',52,1055,977,25,white,false)
+ awards.forEach((badge,i)=>{box(54,1056+46*i,12,12,i%2?purple:lime,6);text(badge,80,1043+46*i,930,25)})
+ box(52,1280,976,2,'#343443',0)
+ text('KawaiStats analysis   /   Unofficial ratings',52,1298,600,19,gray,false)
+ text('kawaistats.vercel.app',770,1298,275,19,lime)
+ canvas.toBlob(blob=>{
+  if(!dialog.open||ticket!==dialog.dataset.ticket)return
+  if(!blob){$('cardMsg').textContent='Unable to export. Try again.';return}
+  const url=URL.createObjectURL(blob)
+  save.href=url;save.hidden=false;save.download='KawaiStats-'+player.replace(/[^a-z0-9_-]/gi,'-')+'.png'
+  $('cardMsg').textContent=''
+  dialog.addEventListener('close',()=>URL.revokeObjectURL(url),{once:true})
+ },'image/png')
+}
+</script>

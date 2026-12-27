@@ -60,6 +60,10 @@ def protect(r):
 def riot_verification():
     return send_file('templates/riot.txt', mimetype='text/plain')
 
+@app.get('/pass-art.png')
+def pass_art():
+    return send_file('templates/pass-art.png', mimetype='image/png')
+
 @app.get('/example-card.png')
 def example_card():
     return send_file('templates/example-card.png', mimetype='image/png')
