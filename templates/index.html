@@ -50,6 +50,7 @@ body{background:#0b0b11;--green:#baff80}header{position:relative;z-index:2;backg
 <path fill="#17151f" d="M872 320L832 454 866 402 854 501 921 313ZM986 323L1016 485 1009 395 1061 445 1039 382Z"/>
 </svg>
 <div class=intro><span class=label>✦ &nbsp; VALORANT PERFORMANCE</span><h1>Find your<br> Kawai <i>Score.</i></h1><p>Track your aim, opening kills and consistency.</p>
+{% if config.LOCAL_RIOT_TEST %}<p style="color:#baff80">Local API test · Check your own Riot ID</p>{% endif %}
 <form id=lookup action="/player" target="_blank" rel="noopener"><input type=hidden name=source value=riot><b>Riot ID</b><input id=tag name=id pattern="[^#]+#[^#]+" title="Name#Tag" placeholder="Name#Tag" aria-label="Riot ID" required maxlength=40><button class=primary aria-label="Search">→</button></form>
 <small>Try a demo</small> <button class=link onclick="openDemo(0)">Kumo#001</button><button class=link onclick="openDemo(1)">Luna#EU</button><small id=notice role=status></small></div></section>
 <dialog id=account><button style="float:right" onclick="account.close()">Close</button><h2>Riot account</h2><p id=availability>Riot Sign On requires a configured Python server and Riot approval. Try a demo profile below the search box.</p>
@@ -174,9 +175,17 @@ async function playerPage(){
  $('message').textContent='Looking up Riot ID…'
  try{
   if(params.has('id')){
-   const response=await fetch('/profile?id='+encodeURIComponent(params.get('id')))
+   const response=await fetch('/profile?id='+encodeURIComponent(params.get('id')),{headers:{'X-Kawai':'dashboard'}})
    const data=await response.json()
    if(!response.ok){$('message').textContent=data.error;return}
+   if(data.lookupOnly){
+    $('message').textContent='Riot ID found · '+data.player+' — Local account test only. Match history and Kawai Score are unavailable.'
+    const btn=document.createElement('button')
+    btn.textContent='View regional standings'
+    btn.onclick=()=>tool('board')
+    $('message').after(document.createElement('br'),btn)
+    return
+   }
    profile=data
   }else if(['0','1'].includes(params.get('demo'))){
    profile=params.get('demo')==='0'?sample:luna

@@ -62,20 +62,28 @@ def profile():
     if not name or not tag or '#' in tag or len(name)+len(tag)>39 or any(
             '/' in part or part in ('.','..') for part in (name,tag)):
         return jsonify(error='Enter a Riot ID in Name#Tag format.'),400
-    if not ready:
+    local=app.config.get('LOCAL_RIOT_TEST',False)
+    if not ready and not local:
         return jsonify(error='Riot search is offline. The server needs Riot credentials and a profile database.'),503
     path = '/'.join(quote(part,safe='') for part in (name,tag))
     missing = 'No public profile found. Check the spelling or ask the player to opt in.'
+    if local:
+        missing='Riot ID not found. Check the name and tag.'
     try:
         response = requests.get(
-            'https://americas.api.riotgames.com/riot/account/v1/accounts/by-riot-id/'+path,
+            ('https://asia' if local else 'https://americas')+'.api.riotgames.com/riot/account/v1/accounts/by-riot-id/'+path,
             headers={'X-Riot-Token':key}, timeout=8)
+        if local and response.status_code in (401,403):
+            return jsonify(error='Key expired or access denied. Restart the test with a fresh key.'),response.status_code
         if response.status_code==404:
             return jsonify(error=missing),404
         if response.status_code==429:
             return jsonify(error='Riot is limiting requests. Try again later.'),429
         response.raise_for_status()
-        uid = response.json()['puuid']
+        account=response.json()
+        if local:
+            return jsonify(lookupOnly=True,player=account['gameName']+'#'+account['tagLine'])
+        uid = account['puuid']
         if not isinstance(uid,str) or not uid:
             raise ValueError()
     except (requests.RequestException,KeyError,TypeError,ValueError):
@@ -117,18 +125,34 @@ def content(region):
         cache[region]=(time.time()+3600,labels,raw.get('acts',[]))
     return cache[region][1:]
 
+def active_act(region):
+    _,acts=content(region)
+    return next(a for a in acts if a['type'].lower()=='act' and a['isActive'])
+
+@app.get('/act')
+def act():
+    if not app.config.get('LOCAL_RIOT_TEST'):
+        abort(404)
+    region=request.args.get('region','ap')
+    if region not in REGIONS:
+        abort(400)
+    try:
+        a=active_act(region)
+        return jsonify(name=a['name'],id=a['id'])
+    except (requests.RequestException,KeyError,ValueError,TypeError,StopIteration):
+        return jsonify(error='Act lookup unavailable. Check your development key and region.'),502
+
 @app.get('/ladder')
 def ladder():
     region=request.args.get('region','ap')
     if region not in REGIONS:
         abort(400)
-    if not ready:
+    if not ready and not app.config.get('LOCAL_RIOT_TEST'):
         return jsonify(demo=True)
     try:
         k='board-'+region
         if cache.get(k,(0,))[0]<time.time():
-            _,acts=content(region)
-            act=next(a for a in acts if a['type']=='act' and a['isActive'])
+            act=active_act(region)
             raw=riot(region,'ranked/v1/leaderboards/by-act/'+quote(act['id'],safe='')+'?size=50&startIndex=0')
             rows=[dict(place=p['leaderboardRank'],name='Anonymous' if p.get('isAnonymized',True)
                        else p.get('gameName') or 'Anonymous',rr=p['rankedRating'],wins=p['numberOfWins'])
