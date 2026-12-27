@@ -1,0 +1,29 @@
+import unittest, tempfile
+from unittest.mock import patch
+import tracker
+
+class TrackerTest(unittest.TestCase):
+    def test_sync(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(tracker,'db',tmp+'/test.sqlite'), patch.object(tracker,'ready',True), patch.object(tracker,'url',None), patch.object(tracker.requests,'get') as get, patch.object(tracker.time,'sleep'):
+            with tracker.connect() as db:
+                db.execute('CREATE TABLE profiles(uid TEXT PRIMARY KEY, tag TEXT UNIQUE,data TEXT)')
+            browser=tracker.app.test_client()
+            self.assertEqual(browser.get('/callback?state=bad').status_code,400)
+            self.assertEqual(browser.post('/login',data={'region':'eu'}).status_code,400)
+            self.assertEqual(browser.get('/').status_code,200)
+            get.return_value.json.side_effect=[
+              dict(history=[dict(queueId='competitive',gameStartTimeMillis=1,matchId='m')]),
+              dict(matchInfo=dict(isCompleted=True,mapId='/Map/Test'),players=[
+                dict(puuid='u',teamId='a',competitiveTier=14,stats=dict(kills=1,deaths=0,assists=0,roundsPlayed=1))],
+                teams=[dict(teamId='a',won=True)],roundResults=[dict(playerStats=[
+                  dict(puuid='u',kills=[dict(killer='u',victim='v',timeSinceRoundStartMillis=5)],
+                       damage=[dict(headshots=1,bodyshots=0,legshots=0)])])])]
+            with tracker.app.test_request_context():
+                tracker.sync(dict(puuid='u',gameName='Sky',tagLine='abc'),'eu')
+            path='/profile?id=sky%23ABC'
+            m=browser.get(path).json['matches'][0]
+            self.assertEqual((m['firstKills'],m['tier'],m['headHits']),(1,14,1))
+            with browser.session_transaction() as s:
+                s['uid']='u'
+            browser.post('/logout',data={'remove':'yes'})
+            self.assertEqual(browser.get(path).status_code,404)
