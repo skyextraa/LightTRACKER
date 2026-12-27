@@ -269,9 +269,9 @@ function eco(on){
  $('power').textContent='Eco mode · '+(on?'On':'Off')
  syncMotion()
 }
-try{if(location.search.includes('desktop=1')&&localStorage.ksEco==null)localStorage.ksEco='yes'}catch{}
-try{eco(localStorage.ksEco==='yes'||(localStorage.ksEco==null&&location.search.includes('desktop=1')))}catch{}
-$('power').onclick=()=>{eco(!document.body.classList.contains('eco'));try{localStorage.ksEco=document.body.classList.contains('eco')?'yes':'no'}catch{}}
+eco(initialEco&&explicitMotion!=='on')
+$('power').onclick=()=>{eco(!document.body.classList.contains('eco'));try{localStorage[ecoKey]=document.body.classList.contains('eco')?'yes':'no'}catch{}}
+window.addEventListener('pageshow',syncMotion)
 if(location.hash==='#session')tool('sessionView')
 if(location.hash==='#leaderboard')tool('board')
 </script>

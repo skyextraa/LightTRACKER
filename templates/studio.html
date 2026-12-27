@@ -38,9 +38,9 @@
 @keyframes fillBar{from{transform:scaleX(0)}}
 #power[aria-pressed=true]{color:var(--green)}
 body.eco *,body.eco *::before,body.eco *::after{animation:none!important;transition:none!important}
-body.eco #art,.asleep #art{visibility:hidden}
+body.asleep #art{visibility:hidden}
 body.eco .brand img,body.eco footer img{display:none}
-body.eco #landing{min-height:auto;padding-block:50px}
+
 body.eco .hero canvas{display:none}
 body.eco #landing h1{font-size:48px}
 body.asleep *{animation-play-state:paused!important}
@@ -102,7 +102,21 @@ nav button{font-size:12px;padding:9px}#loginButton{max-width:120px;overflow:hidd
 </dialog>
 <script>
 const byId=id=>document.getElementById(id)
-const reduced=()=>document.body.classList.contains('eco')||matchMedia('(prefers-reduced-motion: reduce)').matches
+const displayParams=new URLSearchParams(location.search)
+const explicitMotion=displayParams.get('motion')
+const ecoKey=displayParams.get('desktop')==='1'?'ksDesktopEco':'ksWebEco'
+let fullMotion=explicitMotion==='on'
+let initialEco=ecoKey==='ksDesktopEco'
+try{
+ if(fullMotion){
+  localStorage.ksMotion='play'
+  localStorage[ecoKey]='no'
+ }else if(explicitMotion==='system'){
+  localStorage.removeItem('ksMotion')
+ }else fullMotion=localStorage.ksMotion==='play'
+ if(localStorage[ecoKey]!=null)initialEco=localStorage[ecoKey]==='yes'
+}catch{}
+const reduced=()=>document.body.classList.contains('eco')||(!fullMotion&&matchMedia('(prefers-reduced-motion: reduce)').matches)
 function tiles(id,items){
  const box=byId(id);box.replaceChildren()
  items.forEach(([title,value],i)=>{
