@@ -152,6 +152,16 @@ f.onchange=()=>{$('rows').replaceChildren();ms.forEach((m,i)=>{if(f.value&&m.map
 $('file').onchange=async e=>{try{let p=JSON.parse(await e.target.files[0].text());if(!valid(p))throw Error();profile=p;n=25;render();try{localStorage.light=JSON.stringify(p)}catch{alert('Profile loaded for this session only.')}$('error').textContent='';$('box').close()}catch{$('error').textContent='Check the template fields and include 20–30 matches with valid counts.'}e.target.value=''}
 function resetData(){if(location.pathname==="/player"){location.assign("/");return}if(confirm('Clear local imports and return to demo?')){try{localStorage.removeItem('light')}catch{}profile=sample;n=25;render()}}sample.matches.forEach((m,i)=>m.tier=i===14?18:15+i%3)
 const luna={player:'Luna#EU',matches:sample.matches.map((m,i)=>({...m,tier:20+i%3,headHits:m.headHits+4,firstKills:m.firstKills+1}))}
+// Fictional RR for the two sample accounts only.
+for(const [account,start] of [[sample,1540],[luna,2020]]){
+ let rating=start
+ account.matches.forEach((m,i)=>{
+  m.rrChange=m.result==='Win'?18+i%6:-(14+i%5)
+  rating+=m.rrChange
+  m.tier=Math.floor(rating/100)
+  m.rr=rating%100
+ })
+}
 for(let i=0;i<115;i++)$('stars').innerHTML+=`<circle class="star" style="animation-delay:-${rand()*4}s" cx="${rand()*1200}" cy="${rand()*430}" r="${rand()*1.4}" fill="#fff"/>`
 for(let j=0;j<3;j++){
 let d='M0 550'
@@ -163,7 +173,7 @@ function extras(ms,score){
 $('provisional').textContent=n<20?' · PROVISIONAL':''
 const all=profile.matches
 let scores=all.slice(n-1).map((_,i)=>calculate(all.slice(i,i+n)).score)
-$('latest').textContent=rank(all.at(-1).tier)
+$('latest').textContent=ratingLabel(all.at(-1))
 $('peak').textContent=rank(Math.max(...ms.map(m=>m.tier)))
 $('position').textContent=scores.length>1?'#'+(1+scores.filter(v=>v>score).length)+' of '+scores.length+' windows':'Select fewer games'
 if(!reduced())$('score').animate([{opacity:0,transform:'translateY(15px)'},{opacity:1,transform:'none'}],500)

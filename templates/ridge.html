@@ -41,6 +41,33 @@ body.player .hero{display:none}
 #caption{font-size:11px}
 #vista{height:360px}
 }
+body.player main,body.player #result,body.player nav{width:calc(100% - 40px);max-width:none}
+body.player nav{height:66px}
+body.player #result{margin:4px auto 8px}
+body.player #tabs{margin:9px 0}
+body.player #camera:after{content:"";position:absolute;inset:50% 0 0;pointer-events:none;background:linear-gradient(transparent,#0b0b1138);z-index:0}
+#points{z-index:1}
+body.player #tools{margin:2px 0 12px}
+body.player #vista{height:356px;background:linear-gradient(110deg,#1c1e33,#28263e);border:1px solid #ffffff12}
+#currentRating{font-size:17px;color:var(--green);font-weight:bold;margin-top:10px}
+#points .delta{position:absolute;left:50%;top:25px;transform:translateX(-50%);color:var(--tone);font:bold 12px Arial;text-shadow:0 1px 4px #000}
+#caption{bottom:10px}
+#terrain,#points{height:39%}
+#identity{top:16px}
+#identity h1{font-size:clamp(28px,4.2vw,58px);max-height:2em;overflow:hidden}
+#identity p{margin:7px 0}
+#inspector{z-index:3}
+@media(max-width:850px){
+ body.player main,body.player #result,body.player nav{width:96%}
+ body.player nav{height:auto}
+ #points .delta{display:none}
+ #currentRating{font-size:14px;display:inline-block;padding:6px 9px;border-radius:7px;background:#11131ee8}
+ #identity p{text-shadow:0 1px 3px #000;background:#11131eb0;padding:4px;border-radius:5px}
+ #vista #points{width:94%;left:3%}
+ #vista #terrain{width:97.92%;left:1.04%}
+ #identity{max-width:90%}
+ #caption{left:3%;font-size:11px}
+}
 </style>
 <section id="vista" hidden>
 <div id="camera">
@@ -51,7 +78,7 @@ body.player .hero{display:none}
 <div id="points"></div>
 </div>
 <div id="identity"></div>
-<div id="caption">Match impact · <span style="color:#67edbc">Win</span> / <span style="color:#ff657e">Loss</span> · Select a point</div>
+<div id="caption">Impact · <span style="color:#67edbc">Win</span> / <span style="color:#ff657e">Loss</span> · RR change · Select a point</div>
 <aside id="inspector" inert aria-label="Match details">
 <button id="closeMatch">← Overview</button>
 <h2 id="mapName"></h2><span class="label" id="outcome"></span><p id="numbers"></p>
@@ -59,6 +86,11 @@ body.player .hero{display:none}
 </aside>
 </section>
 <script>
+function ratingLabel(m){
+ const rr=Number.isInteger(m.rr)&&m.rr>=0?m.rr+' RR':'RR unavailable'
+ const delta=Number.isInteger(m.rrChange)?'  ('+(m.rrChange>0?'+':'')+m.rrChange+')':''
+ return rank(m.tier)+' · '+rr+delta
+}
 function mountain(ms,score){
  const el=id=>document.getElementById(id)
  const stage=el('vista'), panel=el('inspector'), dots=el('points')
@@ -73,9 +105,13 @@ function mountain(ms,score){
   line.innerHTML='<span class="label">KAWAI SCORE</span><b id="totalScore"></b>'
   line.append(el('provisional'),el('about'))
   el('identity').append(line)
+  const rating=document.createElement('div')
+  rating.id='currentRating'
+  el('identity').append(rating)
  }
  el('totalScore').textContent=score
- const coords=ms.map((m,i)=>[20+960*i/Math.max(1,ms.length-1),75-impact(m)*.6])
+ el('currentRating').textContent=([sample,luna].includes(profile)?'Demo rank':'Latest rank')+' · '+ratingLabel(ms.at(-1))
+ const coords=ms.map((m,i)=>[20+960*i/Math.max(1,ms.length-1),60-impact(m)*.51])
  const colors=ms.map(m=>m.result==='Win'?'#67edbc':m.result==='Loss'?'#ff657e':'#fff')
  el('ground').setAttribute('d','M0 100 L0 '+coords[0][1]+' L'+coords.join(' L')+' L1000 '+coords.at(-1)[1]+' V100Z')
  el('trace').innerHTML=coords.slice(1).map((p,i)=>`<path d="M${coords[i]} L${p}" stroke="${colors[i+1]}" vector-effect="non-scaling-stroke" stroke-width="2"/>`).join('')
@@ -101,7 +137,7 @@ function mountain(ms,score){
   if(!reduced())el('numbers').animate([{opacity:0,transform:'translateX(18px)'},{opacity:1,transform:'none'}],{duration:330})
   el('outcome').textContent=m.result+' · '+Math.round(impact(m))+' impact'
   el('outcome').style.color=colors[i]
-  el('numbers').textContent=[m.kills+' / '+m.deaths+' / '+m.assists+' K/D/A',(100*m.headHits/(m.hits||1)).toFixed(1)+'% head hits',m.firstKills+' first kills',m.rounds+' rounds · '+(m.acs==null?'—':Math.round(m.acs))+' ACS',m.agent||'',Object.entries(m.weaponKills||{}).sort((a,b)=>b[1]-a[1]).slice(0,1).map(([w,k])=>w+' · '+k+' kills').join('')].join('\n')
+  el('numbers').textContent=[ratingLabel(m),m.kills+' / '+m.deaths+' / '+m.assists+' K/D/A',(100*m.headHits/(m.hits||1)).toFixed(1)+'% head hits',m.firstKills+' first kills',m.rounds+' rounds · '+(m.acs==null?'—':Math.round(m.acs))+' ACS',m.agent||'',Object.entries(m.weaponKills||{}).sort((a,b)=>b[1]-a[1]).slice(0,1).map(([w,k])=>w+' · '+k+' kills').join('')].join('\n')
   el('matchCount').textContent=(i+1)+' / '+ms.length
   el('closeMatch').focus({preventScroll:true})
  }
@@ -113,6 +149,14 @@ function mountain(ms,score){
   b.style.top=coords[i][1]+'%'
   b.style.setProperty('--tone',colors[i])
   b.title='#'+(i+1)+' · '+m.map+' · '+m.result+' · '+Math.round(impact(m))+' impact'
+  b.title+=' · '+ratingLabel(m)
+  if(Number.isInteger(m.rrChange)){
+   const delta=document.createElement('span')
+   delta.className='delta'
+   delta.textContent=(m.rrChange>0?'+':'')+m.rrChange
+   delta.style.color=m.rrChange<0?'#ff859c':'#67edbc'
+   b.append(delta)
+  }
   b.setAttribute('aria-label',b.title)
   b.onclick=()=>choose(i)
   dots.append(b)

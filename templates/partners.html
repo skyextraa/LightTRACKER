@@ -61,7 +61,7 @@ function partners(ms){
    if(!good(m.tier)){prev=null;return}
    const pt=(100+353*i/Math.max(1,list.length-1))+','+y(m.tier)
    if(prev)svg+='<path d="M'+prev+' L'+pt+'" stroke="#baff80" stroke-width="2"/>'
-   svg+='<circle cx="'+pt.split(',')[0]+'" cy="'+y(m.tier)+'" r="4" fill="#baff80"><title>Match '+(i+1)+' · '+rank(m.tier)+'</title></circle>'
+   svg+='<circle cx="'+pt.split(',')[0]+'" cy="'+y(m.tier)+'" r="4" fill="#baff80"><title>Match '+(i+1)+' · '+ratingLabel(m)+'</title></circle>'
    prev=pt
   })
   plot.innerHTML='<svg viewBox="0 0 470 175" role="img" aria-label="Rank by match">'+svg+'</svg>'
