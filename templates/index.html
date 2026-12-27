@@ -8,7 +8,15 @@ body{background:#0b0b11;--green:#baff80}header{position:relative;z-index:2;backg
 @media(max-width:760px){#landing{padding:35px 5% 265px}#art{height:325px;width:730px;right:-68px}#lookup{max-width:100%}nav .link{display:none}#landing p{font-size:15px}#landing h1{font-size:12vw}#ranks{grid-template-columns:1fr 1fr}#ranks article:last-child{grid-column:1/-1}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 </style>
-<header><nav><svg width="28" height="34" viewBox="0 0 28 34"><path fill="#baff80" d="M13 1H27L16 14H26L3 34L10 19H1Z"/></svg><strong>LIGHT <i>TRACKER</i></strong><button class=link onclick="jump()">Stats</button><button class=link onclick="info.showModal()">Kawai Score</button><button class=link onclick="box.showModal()">Import</button><button id=loginButton class=primary onclick="account.showModal()">Sign in ↗</button></nav></header>
+<link rel="icon" href="/logo.svg">
+<style>
+.brand{display:flex;align-items:center;gap:9px;text-decoration:none;color:white;margin-right:auto}
+.brand img{transition:transform .3s}.brand:hover img{transform:rotate(-9deg)}
+#result{max-width:1120px;margin:35px auto;padding:0 4%;font-size:18px}
+#result a{display:inline-block;margin-bottom:16px}
+[hidden]{display:none!important}
+</style>
+<header><nav><a class=brand href="/"><img src="/logo.svg" width=44 height=44 alt=""><strong>LIGHT <i>TRACKER</i></strong></a><button class=link onclick="jump()">Stats</button><button class=link onclick="info.showModal()">Kawai Score</button><button class=link onclick="box.showModal()">Import</button><button id=loginButton class=primary onclick="account.showModal()">Sign in ↗</button></nav></header>
 <section id=landing>
 <svg id=art viewBox="0 0 1200 545" preserveAspectRatio="none" aria-hidden="true">
 <defs><radialGradient id=halo><stop stop-color="#ffc9b6" stop-opacity=".42"/><stop offset="1" stop-color="#e89ebe" stop-opacity="0"/></radialGradient><linearGradient id=orb x2="0" y2="1"><stop stop-color="#fff9db"/><stop offset="1" stop-color="#ffa487"/></linearGradient></defs>
@@ -24,12 +32,12 @@ body{background:#0b0b11;--green:#baff80}header{position:relative;z-index:2;backg
 <path fill="#17151f" d="M872 320L832 454 866 402 854 501 921 313ZM986 323L1016 485 1009 395 1061 445 1039 382Z"/>
 </svg>
 <div class=intro><span class=label>✦ &nbsp; VALORANT PERFORMANCE</span><h1>Find your<br> Kawai <i>Score.</i></h1><p>Track your aim, opening kills and consistency.</p>
-<form id=lookup><b>Riot ID</b><input id=tag placeholder="Name#Tag" aria-label="Riot ID" required maxlength=40><button class=primary aria-label="Search">→</button></form>
-<small>Try a demo</small> <button class=link onclick="showPlayer(sample)">Kumo#001</button><button class=link onclick="showPlayer(luna)">Luna#EU</button><small id=notice role=status></small></div></section>
+<form id=lookup action="/player" target="_blank" rel="noopener"><input type=hidden name=source value=riot><b>Riot ID</b><input id=tag name=id pattern="[^#]+#[^#]+" title="Name#Tag" placeholder="Name#Tag" aria-label="Riot ID" required maxlength=40><button class=primary aria-label="Search">→</button></form>
+<small>Try a demo</small> <button class=link onclick="openDemo(0)">Kumo#001</button><button class=link onclick="openDemo(1)">Luna#EU</button><small id=notice role=status></small></div></section>
 <dialog id=account><button style="float:right" onclick="account.close()">Close</button><h2>Riot account</h2><p id=availability>Riot Sign On requires a configured Python server and Riot approval. Try a demo profile below the search box.</p>
 <form method=post action="/login" id=oauth hidden><select name=region aria-label=Region><option>na</option><option>eu</option><option>ap</option><option>kr</option><option>br</option><option>latam</option></select><p><label><input type=checkbox required name=publish value=yes> I agree to make my Riot ID, region and recent competitive stats public on Light Tracker. Signing in again refreshes my data.</label></p><button class=primary>Continue with Riot ↗</button></form>
 <form method=post action="/logout" hidden id=manage><button type=button onclick="account.close();searchPlayer(me)">My stats</button> <button>Sign out</button> <button name=remove value=yes>Delete public profile</button></form></dialog>
-<main><div class=row><div><h1 id=nameTitle></h1><p id=subtitle></p></div><div class="tabs push" id=tabs></div></div>
+<section id=result hidden><a href="/">← New search</a><div id=message role=status></div></section><main><div class=row><div><h1 id=nameTitle></h1><p id=subtitle></p></div><div class="tabs push" id=tabs></div></div>
 <div class=grid id=ranks><article><small>Latest match rank</small><b id=latest></b></article><article><small>Peak in selection</small><b id=peak></b></article><article><small>Personal Kawai position</small><b id=position></b></article></div><section class=hero><canvas width=360 height=105></canvas><div class=row><span class=label>KAWAI SCORE<span id=provisional></span></span><button id=about onclick="info.showModal()">?</button></div><b id=score></b> &nbsp; / 100<p id=summary></p></section>
 <div class=grid id=cards></div>
 <article class=panel><div class=row><h2>Performance trend</h2><small class=push id=detail></small></div><div id=chart></div><div class=row><small>Oldest</small><small class=push>Latest</small></div></article>
@@ -100,7 +108,7 @@ let f=$('filter');f.replaceChildren(new Option('All maps',''),...[...new Set(ms.
 f.onchange=()=>{$('rows').replaceChildren();ms.forEach((m,i)=>{if(f.value&&m.map!==f.value)return;let tr=$('rows').insertRow(0);for(let x of ['#'+(i+1),m.map,m.result,[m.kills,m.deaths,m.assists].join(' / '),(100*m.headHits/(m.hits||1)).toFixed(1)+'%',m.firstKills,Math.round(impact(m))])tr.insertCell().textContent=x;tr.cells[2].style.color=m.result==='Win'?'#befe85':m.result==='Loss'?'#ff9191':'white'})};f.onchange()
 }
 $('file').onchange=async e=>{try{let p=JSON.parse(await e.target.files[0].text());if(!valid(p))throw Error();profile=p;n=25;render();try{localStorage.light=JSON.stringify(p)}catch{alert('Profile loaded for this session only.')}$('error').textContent='';$('box').close()}catch{$('error').textContent='Check the template fields and include 20–30 matches with valid counts.'}e.target.value=''}
-function resetData(){if(confirm('Clear local imports and return to demo?')){try{localStorage.removeItem('light')}catch{}profile=sample;n=25;render()}}sample.matches.forEach((m,i)=>m.tier=i===14?18:15+i%3)
+function resetData(){if(location.pathname==="/player"){location.assign("/");return}if(confirm('Clear local imports and return to demo?')){try{localStorage.removeItem('light')}catch{}profile=sample;n=25;render()}}sample.matches.forEach((m,i)=>m.tier=i===14?18:15+i%3)
 const luna={player:'Luna#EU',matches:sample.matches.map((m,i)=>({...m,tier:20+i%3,headHits:m.headHits+4,firstKills:m.firstKills+1}))}
 for(let i=0;i<115;i++)$('stars').innerHTML+=`<circle class="star" style="animation-delay:-${rand()*4}s" cx="${rand()*1200}" cy="${rand()*430}" r="${rand()*1.4}" fill="#fff"/>`
 for(let j=0;j<3;j++){
@@ -121,21 +129,37 @@ if(!matchMedia('(prefers-reduced-motion: reduce)').matches)$('score').animate([{
 function jump(){document.querySelector('main').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})}
 function showPlayer(p){profile=p;n=25;$('notice').textContent='';render();jump()}
 let me
-async function searchPlayer(id){
-let demo=[sample,luna].find(p=>p.player.toLowerCase()===id.toLowerCase())
-try{
-if(location.protocol==='file:')throw Error()
-let r=await fetch('/profile?id='+encodeURIComponent(id))
-if(r.ok)return showPlayer(await r.json())
-if(!demo){$('notice').textContent=r.status===404?'No public profile. Players must opt in first.':'Riot search is offline. Try a demo.';return}
-}catch{if(!demo){$('notice').textContent='Run the Python server for profile search.';return}}
-showPlayer(demo)
+function openDemo(i){window.open('/player?demo='+i,'_blank','noopener')}
+function searchPlayer(id){location.assign('/player?id='+encodeURIComponent(id))}
+async function playerPage(){
+ const params=new URLSearchParams(location.search)
+ const main=document.querySelector('main')
+ main.hidden=true
+ $('landing').hidden=true
+ $('result').hidden=false
+ document.querySelectorAll('nav .link').forEach(b=>b.hidden=true)
+ $('message').textContent='Looking up Riot ID…'
+ try{
+  if(params.has('id')){
+   const response=await fetch('/profile?id='+encodeURIComponent(params.get('id')))
+   const data=await response.json()
+   if(!response.ok){$('message').textContent=data.error;return}
+   profile=data
+  }else if(['0','1'].includes(params.get('demo'))){
+   profile=params.get('demo')==='0'?sample:luna
+  }else{$('message').textContent='Enter a Riot ID to start.';return}
+  n=25
+  document.title=profile.player+' · Light Tracker'
+  render()
+  $('message').textContent=''
+  main.hidden=false
+ }catch{$('message').textContent='Could not load the profile. Please retry.'}
 }
-$('lookup').onsubmit=e=>{e.preventDefault();searchPlayer($('tag').value.trim())}
 if(location.protocol!=='file:')fetch('/status').then(r=>r.json()).then(s=>{
 if(s.ready){$('oauth').hidden=false;$('availability').textContent='Choose your shard. Syncing may take a minute.'}
 if(s.player){me=s.player;$('manage').hidden=false;$('loginButton').textContent=me;if(location.search.includes('mine'))searchPlayer(me)}
 }).catch(()=>{})
 if(location.search.includes('failed'))$('notice').textContent='Sync failed. Check region and competitive history or retry later.'
-render()
+if(location.pathname==='/player')playerPage()
+else render()
 </script>

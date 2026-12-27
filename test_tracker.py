@@ -10,7 +10,8 @@ class TrackerTest(unittest.TestCase):
             browser=tracker.app.test_client()
             self.assertEqual(browser.get('/callback?state=bad').status_code,400)
             self.assertEqual(browser.post('/login',data={'region':'eu'}).status_code,400)
-            self.assertEqual(browser.get('/').status_code,200)
+            with browser.get('/') as page:
+                self.assertEqual(page.status_code,200)
             get.return_value.json.side_effect=[
               dict(history=[dict(queueId='competitive',gameStartTimeMillis=1,matchId='m')]),
               dict(matchInfo=dict(isCompleted=True,mapId='/Map/Test'),players=[
@@ -21,8 +22,18 @@ class TrackerTest(unittest.TestCase):
             with tracker.app.test_request_context():
                 tracker.sync(dict(puuid='u',gameName='Sky',tagLine='abc'),'eu')
             path='/profile?id=sky%23ABC'
+            get.return_value.json.side_effect=None
+            get.return_value.json.return_value={'puuid':'u'}
+            get.return_value.status_code=200
             m=browser.get(path).json['matches'][0]
             self.assertEqual((m['firstKills'],m['tier'],m['headHits']),(1,14,1))
+            self.assertTrue(get.call_args.args[0].endswith('/by-riot-id/sky/ABC'))
+            get.return_value.json.return_value={'puuid':'other'}
+            self.assertEqual(browser.get(path).status_code,404)
+            get.return_value.status_code=429
+            self.assertEqual(browser.get(path).status_code,429)
+            get.return_value.status_code=200
+            get.return_value.json.return_value={'puuid':'u'}
             with browser.session_transaction() as s:
                 s['uid']='u'
             browser.post('/logout',data={'remove':'yes'})

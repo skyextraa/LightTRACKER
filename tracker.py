@@ -31,6 +31,11 @@ def protect(r):
     r.headers.update({'Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Frame-Options':'DENY'})
     return r
 
+@app.get('/logo.svg')
+def logo():
+    return send_file('templates/logo.svg', mimetype='image/svg+xml')
+
+@app.get('/player')
 @app.get('/')
 def home():
     return send_file('templates/index.html')
@@ -41,11 +46,32 @@ def status():
 
 @app.get('/profile')
 def profile():
-    if not ready: abort(503)
+    name, _, tag = request.args.get('id','').strip().partition('#')
+    if not name or not tag or '#' in tag or len(name)+len(tag)>39 or any(
+            '/' in part or part in ('.','..') for part in (name,tag)):
+        return jsonify(error='Enter a Riot ID in Name#Tag format.'),400
+    if not ready:
+        return jsonify(error='Riot search is offline. The server needs Riot credentials and a profile database.'),503
+    path = '/'.join(quote(part,safe='') for part in (name,tag))
+    missing = 'No public profile found. Check the spelling or ask the player to opt in.'
+    try:
+        response = requests.get(
+            'https://americas.api.riotgames.com/riot/account/v1/accounts/by-riot-id/'+path,
+            headers={'X-Riot-Token':key}, timeout=8)
+        if response.status_code==404:
+            return jsonify(error=missing),404
+        if response.status_code==429:
+            return jsonify(error='Riot is limiting requests. Try again later.'),429
+        response.raise_for_status()
+        uid = response.json()['puuid']
+        if not isinstance(uid,str) or not uid:
+            raise ValueError()
+    except (requests.RequestException,KeyError,TypeError,ValueError):
+        return jsonify(error='Riot lookup failed. Try again later.'),502
     with connect() as c:
-        row = query(c,'SELECT data FROM profiles WHERE tag=?',(request.args.get('id','').strip().casefold(),)).fetchone()
+        row = query(c,'SELECT data FROM profiles WHERE uid=?',(uid,)).fetchone()
     if not row:
-        abort(404)
+        return jsonify(error=missing),404
     return jsonify(json.loads(row[0]))
 
 @app.post('/login')

@@ -13,3 +13,6 @@ Signing in publishes the Riot ID, region and selected match summaries until remo
 
 ## Local and desktop
 Use Python 3.11+ and run `python -m pip install -r requirements.txt` followed by `python tracker.py` at http://127.0.0.1:8765 or `python desktop.py`. Windows users with Python Launcher can open Start.cmd. Set LIGHT_URL to your HTTPS deployment URL before launching desktop.py to use the hosted accounts. Local mode uses SQLite. Run `python -m unittest` with local settings.
+
+## Player search
+Search opens a new /player tab. The server calls Riot Account-V1 by Riot ID and uses the returned PUUID to fetch only a consented snapshot. Sign in again to refresh match stats. Demo links are separate and never replace missing live results. The server needs all settings above for real searches. Set up request limits on /profile in Vercel before public launch to protect the Riot API quota. The logo and favicon are in templates/logo.svg.
