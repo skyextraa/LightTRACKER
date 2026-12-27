@@ -56,3 +56,29 @@ class TrackerTest(unittest.TestCase):
             sync.assert_not_called()
             with tracker.connect() as db:
                 self.assertEqual(db.execute('SELECT uid FROM profiles').fetchall(),[('other',)])
+
+    def test_board(self):
+        c=tracker.app.test_client()
+        tracker.cache.clear()
+        with patch.object(tracker,'ready',True),patch.object(tracker,'riot') as api:
+            api.side_effect=[dict(acts=[dict(type='act',name='Act',isActive=True,id='a')]),
+              dict(players=[dict(isAnonymized=True,gameName='hidden',leaderboardRank=1,rankedRating=999,numberOfWins=99)])]
+            self.assertEqual(c.get('/ladder?region=xx').status_code,400)
+            self.assertEqual(c.get('/ladder?region=eu').json['rows'][0]['name'],'Anonymous')
+            self.assertNotIn(b'hidden',c.get('/ladder?region=eu').data)
+            self.assertEqual(api.call_count,2)
+            self.assertEqual(c.post('/session-matches').status_code,403)
+        tracker.cache.clear()
+    def test_session(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(tracker,'db',tmp+'/test.sqlite'), patch.object(tracker,'ready',True), patch.object(tracker,'url',None), patch.object(tracker,'riot') as api:
+            with tracker.connect() as db:
+                db.execute('CREATE TABLE profiles(uid TEXT PRIMARY KEY, tag TEXT UNIQUE,data TEXT)')
+                db.execute("""INSERT INTO profiles VALUES('u','a','{"region":"ap","player":"A"}')""")
+            c=tracker.app.test_client()
+            with c.session_transaction() as s:
+                s['uid']='u'
+            now=int(tracker.time.time()*1000)
+            api.side_effect=[dict(history=[dict(queueId='competitive',gameStartTimeMillis=now,matchId='m')]),
+                dict(matchInfo=dict(isCompleted=False))]
+            res=c.post('/session-matches?since='+str(now-1),headers={'X-Session':'refresh'})
+            self.assertEqual(res.json['matches'],[])

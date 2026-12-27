@@ -6,6 +6,8 @@
     }
   },
   "rewrites": [
+    {"source": "/ladder", "destination": "/api/index?_route=ladder"},
+    {"source": "/session-matches", "destination": "/api/index?_route=session-matches"},
     {"source": "/riot.txt", "destination": "/api/index?_route=riot.txt"},
     {
       "source": "/",

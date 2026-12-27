@@ -5,9 +5,9 @@ if not url:
     from tracker import app
     from waitress import create_server
     from threading import Thread
-    server=create_server(app,host='127.0.0.1',port=8765)
+    server=create_server(app,host='127.0.0.1',port=8765,threads=2)
     Thread(target=server.run,daemon=False).start()
-    url='http://127.0.0.1:8765/'
+    url='http://127.0.0.1:8765/?desktop=1'
     print('Close this terminal to stop KawaiStats.')
 elif urlparse(url).scheme!='https':
     raise ValueError('Use an HTTPS deployment URL')

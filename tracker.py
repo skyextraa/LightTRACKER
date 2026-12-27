@@ -97,7 +97,77 @@ def login():
     return redirect('https://auth.riotgames.com/authorize?'+urlencode(dict(
         client_id=client, redirect_uri=callback,response_type='code',scope='openid',state=session['state'])))
 
-def summary(game,uid):
+REGIONS=('ap','na','eu','br','kr','latam')
+cache={}
+
+def riot(region,path):
+    if region not in REGIONS:
+        abort(400)
+    r=requests.get(f'https://{region}.api.riotgames.com/val/'+path,
+                   headers={'X-Riot-Token':key},timeout=10)
+    r.raise_for_status()
+    return r.json()
+
+def content(region):
+    if cache.get(region,(0,))[0]<time.time():
+        raw=riot(region,'content/v1/contents?locale=en-US')
+        labels={item['id'].lower():item['name'] for group in ('characters','equips','maps')
+                for item in raw.get(group,[]) if item.get('id') and item.get('name')}
+        labels.update({m['assetPath'].lower():m['name'] for m in raw.get('maps',[]) if m.get('assetPath')})
+        cache[region]=(time.time()+3600,labels,raw.get('acts',[]))
+    return cache[region][1:]
+
+@app.get('/ladder')
+def ladder():
+    region=request.args.get('region','ap')
+    if region not in REGIONS:
+        abort(400)
+    if not ready:
+        return jsonify(demo=True)
+    try:
+        k='board-'+region
+        if cache.get(k,(0,))[0]<time.time():
+            _,acts=content(region)
+            act=next(a for a in acts if a['type']=='act' and a['isActive'])
+            raw=riot(region,'ranked/v1/leaderboards/by-act/'+quote(act['id'],safe='')+'?size=50&startIndex=0')
+            rows=[dict(place=p['leaderboardRank'],name='Anonymous' if p.get('isAnonymized',True)
+                       else p.get('gameName') or 'Anonymous',rr=p['rankedRating'],wins=p['numberOfWins'])
+                  for p in raw['players']]
+            cache[k]=(time.time()+300,dict(act=act['name'],rows=rows))
+        return jsonify(cache[k][1])
+    except (requests.RequestException,KeyError,ValueError,TypeError,StopIteration):
+        abort(502)
+
+@app.post('/session-matches')
+def session_matches():
+    uid=session.get('uid')
+    if not ready or not uid or request.headers.get('X-Session')!='refresh':
+        abort(403)
+    with connect() as c:
+        row=query(c,'SELECT data FROM profiles WHERE uid=?',(uid,)).fetchone()
+    if not row:
+        abort(403)
+    data=json.loads(row[0])
+    region=data['region']
+    try:
+        start=max(int(request.args['since']),int((time.time()-86400)*1000))
+        history=riot(region,'match/v1/matchlists/by-puuid/'+quote(uid,safe=''))['history']
+        pending=[m for m in history if m['queueId']=='competitive' and m['gameStartTimeMillis']>=start]
+        out=[]
+        for item in sorted(pending,key=lambda m:m['gameStartTimeMillis'])[:5]:
+            game=riot(region,'match/v1/matches/'+quote(item['matchId'],safe=''))
+            if not game['matchInfo']['isCompleted']:
+                break
+            m=summary(game,uid,content(region)[0])
+            if m['rounds']:
+                out.append(m)
+        return jsonify(player=data['player'],matches=out)
+    except (requests.RequestException,ValueError,KeyError,TypeError,StopIteration):
+        abort(502)
+
+def summary(game,uid,labels=None):
+    labels=labels or {}
+    weapons={}
     info=game['matchInfo']
     p=next(p for p in game['players'] if p['puuid']==uid)
     team=next(t for t in game['teams'] if t['teamId']==p['teamId'])
@@ -110,10 +180,17 @@ def summary(game,uid):
             first+=1
         for a in stats:
             if a['puuid']==uid:
+                for kill in a['kills']:
+                    finish=kill.get('finishingDamage') or {}
+                    if finish.get('damageType','').lower()=='weapon' and kill['victim']!=uid:
+                        weapon=labels.get(finish.get('damageItem','').lower(),'Other weapon')
+                        weapons[weapon]=weapons.get(weapon,0)+1
                 for d in a['damage']:
                     head+=d['headshots']
                     hits+=d['headshots']+d['bodyshots']+d['legshots']
-    return dict(map=info['mapId'].split('/')[-1],result='Win' if team['won'] else
+    return dict(agent=labels.get(p.get('characterId','').lower(),'Unknown'),
+                weaponKills=weapons,started=info.get('gameStartMillis',0),
+                map=labels.get(info['mapId'].lower(),info['mapId'].split('/')[-1]),result='Win' if team['won'] else
                 ('Loss' if any(t['won'] for t in game['teams']) else 'Draw'),
                 kills=s['kills'],assists=s['assists'],deaths=s['deaths'],rounds=s['roundsPlayed'],
                 firstKills=first,headHits=head,hits=hits,tier=p.get('competitiveTier',0))
@@ -126,6 +203,12 @@ def sync(account,region):
         r.raise_for_status()
         return r.json()
     history=get('match/v1/matchlists/by-puuid/'+quote(uid,safe=''))['history']
+    labels={}
+    if ready and key:
+        try:
+            labels=content(region)[0]
+        except (requests.RequestException,ValueError,KeyError,TypeError):
+            pass
     matches=[]
     for item in sorted(history,key=lambda x:x['gameStartTimeMillis'],reverse=True):
         if item['queueId']!='competitive':
@@ -133,7 +216,7 @@ def sync(account,region):
         time.sleep(.65)
         game=get('match/v1/matches/'+quote(item['matchId'],safe=''))
         if game['matchInfo']['isCompleted']:
-            m=summary(game,uid)
+            m=summary(game,uid,labels)
             if m['rounds']:
                 matches.append(m)
         if len(matches)==30:

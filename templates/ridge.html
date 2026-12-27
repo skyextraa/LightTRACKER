@@ -20,8 +20,8 @@
 #caption{position:absolute;bottom:13px;left:4%;font-size:13px;color:#d7d6df;pointer-events:none}
 #inspector{position:absolute;right:0;top:0;bottom:0;width:max(34%,265px);padding:28px;background:#1e1f29f7;transform:translateX(101%);transition:transform .6s cubic-bezier(.2,.72,.18,1);border-left:1px solid #ffffff24}
 .inspect #inspector{transform:translateX(0)}
-#inspector h2{font-size:32px;margin:30px 0 6px}
-#inspector p{white-space:pre-line;font-size:16px;line-height:1.8}
+#inspector h2{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:28px;margin:15px 0 6px}
+#inspector p{overflow:auto;max-height:145px;overflow-wrap:anywhere;white-space:pre-line;font-size:16px;line-height:1.45}
 #inspectNav{position:absolute;bottom:24px}
 #vista.inspect #identity,#vista.inspect #caption{visibility:hidden}
 body.player main{padding-top:0}
@@ -98,9 +98,10 @@ function mountain(ms,score){
   dots.inert=true
   panel.inert=false
   el('mapName').textContent=m.map
+  if(!reduced())el('numbers').animate([{opacity:0,transform:'translateX(18px)'},{opacity:1,transform:'none'}],{duration:330})
   el('outcome').textContent=m.result+' · '+Math.round(impact(m))+' impact'
   el('outcome').style.color=colors[i]
-  el('numbers').textContent=[m.kills+' / '+m.deaths+' / '+m.assists+' K/D/A',(100*m.headHits/(m.hits||1)).toFixed(1)+'% head hits',m.firstKills+' first kills',m.rounds+' rounds'].join('\n')
+  el('numbers').textContent=[m.kills+' / '+m.deaths+' / '+m.assists+' K/D/A',(100*m.headHits/(m.hits||1)).toFixed(1)+'% head hits',m.firstKills+' first kills',m.rounds+' rounds',m.agent||'',Object.entries(m.weaponKills||{}).sort((a,b)=>b[1]-a[1]).slice(0,1).map(([w,k])=>w+' · '+k+' kills').join('')].join('\n')
   el('matchCount').textContent=(i+1)+' / '+ms.length
   el('closeMatch').focus({preventScroll:true})
  }

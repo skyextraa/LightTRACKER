@@ -19,3 +19,12 @@ Search opens a new /player tab. The server calls Riot Account-V1 by Riot ID and 
 
 ## Review links
 Visit /privacy, /terms, /contact and /player?demo=0. Support uses the public GitHub issue tracker. Profile owners can verify with Riot for deletion without re-publishing. Review the policies and supply a private contact channel before launch. The repository slug and LIGHT_URL remain unchanged for compatibility.
+
+## Dashboard tools
+Ranks shows a synthetic leaderboard for six regions when integration is disabled. With production configuration it requests the active act and caches official top 50 results for five minutes per process. Ensure your Riot approval includes ranked and content APIs. Searchable profiles still require consent.
+
+Agents and weapons follow the selected match window and map filter. Optional import fields are agent (text) and weaponKills (weapon names mapped to kill counts, excluding abilities). Recent form opens individual game details on player pages.
+
+Session supports manual logs, a five-game demo replay, and owner-only Riot sync after login. Manual and demo logs persist in the current browser. Clear them before switching users. Synced sessions stay in memory and check for completed competitive matches started after session start every two minutes while visible (last 24 hours, five at a time). The session score uses up to 25 recent logged games and is provisional below 20. Demo replay uses 25 preceding sample games. Session totals do not refresh your public snapshot. Apply shared quotas before production use.
+
+Windows launcher source is in windows/main.go. Build from the repository with Go using GOOS=windows GOARCH=amd64 go build -trimpath -ldflags="-s -w -H=windowsgui" -o KawaiStats.exe windows/main.go. It opens the hosted site using Edge app mode or the default browser and exits. It requires internet access. Start.cmd is the Python option for local hosting. Eco mode starts enabled for desktop launches unless previously changed. It hides decorative art and disables CSS animations.

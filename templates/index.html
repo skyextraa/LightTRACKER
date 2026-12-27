@@ -32,7 +32,8 @@ body{background:#0b0b11;--green:#baff80}header{position:relative;z-index:2;backg
 }
 @media(prefers-reduced-motion:reduce){.fly{transform:translateX(862px)}}
 </style>
-<header><nav><a class=brand href="/"><img src="/logo.svg" width=52 height=52 alt=""><strong>Kawai<i>Stats</i></strong></a><button class=link onclick="jump()">Stats</button><button class=link onclick="info.showModal()">Kawai Score</button><button class=link onclick="box.showModal()">Import</button><button id=loginButton class=primary onclick="account.showModal()">Sign in ↗</button></nav></header>
+{% include 'studio.html' %}
+<header><nav><a class=brand href="/"><img src="/logo.svg" width=52 height=52 alt=""><strong>Kawai<i>Stats</i></strong></a><button class=link onclick="jump()">Stats</button><button onclick="tool('board')">Ranks</button><button onclick="tool('sessionView')">Session</button><button class=link onclick="info.showModal()">Kawai Score</button><button class=link onclick="box.showModal()">Import</button><button id=loginButton class=primary onclick="account.showModal()">Sign in</button></nav></header>
 <section id=landing>
 <svg id=art viewBox="0 0 1200 545" preserveAspectRatio="none" aria-hidden="true">
 <defs><radialGradient id=halo><stop stop-color="#ffc9b6" stop-opacity=".42"/><stop offset="1" stop-color="#e89ebe" stop-opacity="0"/></radialGradient><linearGradient id=orb x2="0" y2="1"><stop stop-color="#fff9db"/><stop offset="1" stop-color="#ffa487"/></linearGradient></defs>
@@ -56,13 +57,20 @@ body{background:#0b0b11;--green:#baff80}header{position:relative;z-index:2;backg
 <form method=post action="/login" id=oauth hidden><select name=region aria-label=Region><option>na</option><option>eu</option><option>ap</option><option>kr</option><option>br</option><option>latam</option></select><p><label><input type=checkbox required name=publish value=yes> I agree to make my Riot ID, region and recent competitive stats public on KawaiStats. Signing in again refreshes my data.</label></p><button class=primary>Continue with Riot ↗</button></form>
 <form method=post action="/logout" hidden id=manage><button type=button onclick="account.close();searchPlayer(me)">My stats</button> <button>Sign out</button> <button name=remove value=yes>Delete public profile</button></form></dialog>
 <section id=result hidden><a href="/">← New search</a><div id=message role=status></div></section><main>{% include 'ridge.html' %}<div class=row><div><h1 id=nameTitle></h1><p id=subtitle></p></div><div class="tabs push" id=tabs></div></div>
-<div class=grid id=ranks><article><small>Latest match rank</small><b id=latest></b></article><article><small>Peak in selection</small><b id=peak></b></article><article><small>Personal Kawai position</small><b id=position></b></article></div><section class=hero><canvas width=360 height=105></canvas><div class=row><span class=label>KAWAI SCORE<span id=provisional></span></span><button id=about onclick="info.showModal()">?</button></div><b id=score></b> &nbsp; / 100<p id=summary></p></section>
+<div id=tools>
+<button onclick="tool('loadout')">Agents &amp; weapons</button>
+<button onclick="tool('sessionView')">Session tracker</button>
+<button onclick="tool('board')">Leaderboard</button>
+<button id=power aria-pressed=false>Eco mode</button>
+</div><div id="mobileActions"><button class="link" onclick="box.showModal()">Import JSON</button><button class="link" onclick="info.showModal()">Scoring guide</button></div>
+<div id=quick></div>
+<div id="recentForm" aria-label="Recent form"></div><div class=grid id=ranks><article><small>Latest match rank</small><b id=latest></b></article><article><small>Peak in selection</small><b id=peak></b></article><article><small>Personal Kawai position</small><b id=position></b></article></div><section class=hero><canvas width=360 height=105></canvas><div class=row><span class=label>KAWAI SCORE<span id=provisional></span></span><button id=about onclick="info.showModal()">?</button></div><b id=score></b> &nbsp; / 100<p id=summary></p></section>
 <div class=grid id=cards></div>
 <article class=panel><div class=row><h2>Performance trend</h2><small class=push id=detail></small></div><div id=chart></div><div class=row><small>Oldest</small><small class=push>Latest</small></div></article>
 <article class=panel><div class=row><h2>Match history</h2><select class=push id=filter><option>All maps</option></select></div><div class=scroll><table><thead><tr><th>Match</th><th>Map</th><th>Result</th><th>K / D / A</th><th>HS %</th><th>First kills</th><th>Impact / 100</th></tr></thead><tbody id=rows></tbody></table></div></article>
 <p><button onclick="resetData()">Return to demo</button></p></main>
 {% include 'footer.html' %}
-<dialog id=box><button style="float:right" onclick="box.close()">Close</button><h2>Import a profile</h2><p>Use one player's last 20–30 completed competitive matches, oldest first. Replace the sample values with your own stats. Hits include head, body and leg hits. Count only the first elimination of each round.</p><a id=download download="light-template.json">Download sample JSON</a><p>Importing replaces the current local profile. </p><input type=file id=file accept=".json"><p id=error role=alert></p></dialog>
+<dialog id=box><button style="float:right" onclick="box.close()">Close</button><h2>Import a profile</h2><p>Use one player's last 20–30 completed competitive matches, oldest first. Replace the sample values with your own stats. Hits include head, body and leg hits. Count only the first elimination of each round.</p><a id=download download="kawaistats-template.json">Download sample JSON</a><p>Importing replaces the current local profile. </p><input type=file id=file accept=".json"><p id=error role=alert></p></dialog>
 <dialog id=info><button style="float:right" onclick="info.close()">Close</button><h2>Kawai Score</h2><p>Personal position compares the latest selection with all overlapping windows of the same size in this profile. Ties share a position. Fewer than 20 games gives a provisional score. A personal training summary, unrelated to rank or MMR. These initial targets are adjustable in the source and have not been calibrated against player data.</p><p>45% aim · Head hits divided by all hits, with full points at 35%. This measures hit placement, not shot accuracy.</p><p>30% first blood · Rounds where you got the opening kill divided by rounds played, with full points at 20%.</p><p>25% consistency · Each match’s impact is 60% aim and 40% first blood. Consistency is 100 minus twice the population standard deviation of impact, floored at zero. Steady low scores can also be consistent.</p><p>Each component caps at 100. The chart shows individual match impact. The overall score uses pooled hit and round counts.</p></dialog>
 <script>
 const $=id=>document.getElementById(id),ctx=document.querySelector('canvas').getContext('2d')
@@ -97,10 +105,16 @@ for(let x of [239,312,324]){rect(x,29+x%15,1,7,'#fffab1');rect(x-2,32+x%15,5,1,'
 </script>
 <script>
 const sample={player:'Kumo#001',matches:Array.from({length:30},()=>({map:['Ascent','Bind','Haven','Split','Lotus'][Math.floor(rand()*5)],result:rand()>.43?'Win':'Loss',kills:12+Math.floor(rand()*14),deaths:10+Math.floor(rand()*12),assists:Math.floor(rand()*10),headHits:10+Math.floor(rand()*15),hits:65,firstKills:1+Math.floor(rand()*5),rounds:22}))}
+sample.matches.forEach((m,i)=>{
+ m.agent=['Jett','Omen','Sage','Sova','Raze'][i%5]
+ m.weaponKills={[i%2?'Phantom':'Vandal']:m.kills-5,Classic:2,[i%3?'Sheriff':'Operator']:3}
+})
 $('download').href='data:application/json;charset=utf-8,'+encodeURIComponent(JSON.stringify(sample,null,2))
 function valid(p){
 const label=s=>typeof s==='string'&&s.trim()&&s.length<=40
-return p&&label(p.player)&&Array.isArray(p.matches)&&p.matches.length>=20&&p.matches.length<=30&&p.matches.every(m=>m&&label(m.map)&&['Win','Loss','Draw'].includes(m.result)&&['kills','deaths','assists','hits','headHits','rounds','firstKills'].every(k=>Number.isSafeInteger(m[k])&&m[k]>=0&&m[k]<100000)&&m.rounds>0&&m.headHits<=m.hits&&m.firstKills<=Math.min(m.rounds,m.kills))}
+return p&&label(p.player)&&Array.isArray(p.matches)&&p.matches.length>=20&&p.matches.length<=30&&p.matches.every(m=>m&&label(m.map)&&['Win','Loss','Draw'].includes(m.result)&&['kills','deaths','assists','hits','headHits','rounds','firstKills'].every(k=>Number.isSafeInteger(m[k])&&m[k]>=0&&m[k]<100000)&&m.rounds>0&&m.headHits<=m.hits&&m.firstKills<=Math.min(m.rounds,m.kills)&&
+ (!('agent' in m)||label(m.agent))&&
+ (!('weaponKills' in m)||(m.weaponKills&&typeof m.weaponKills==='object'&&!Array.isArray(m.weaponKills)&&Object.keys(m.weaponKills).every(label)&&Object.values(m.weaponKills).every(v=>Number.isSafeInteger(v)&&v>=0)&&Object.values(m.weaponKills).reduce((a,b)=>a+b,0)<=m.kills)))}
 let profile=sample,n=25
 try{let p=JSON.parse(localStorage.light);if(valid(p))profile=p}catch{}
 const aim=m=>Math.min(100,100*m.headHits/(m.hits||1)/.35),opening=m=>Math.min(100,500*m.firstKills/m.rounds),impact=m=>.6*aim(m)+.4*opening(m)
@@ -118,7 +132,7 @@ $('subtitle').textContent=([sample,luna].includes(profile)?'Demo profile':profil
 $('tabs').replaceChildren()
 for(let count of new Set([20,25,30,len].filter(x=>x<=len))){
 let b=document.createElement('button');b.textContent=count+' games';b.className=count===n?'active':'';b.onclick=()=>{n=count;render()};$('tabs').append(b)}
-$('score').textContent=score;extras(ms,score);if(location.pathname==='/player')mountain(ms,score)
+$('score').textContent=score;extras(ms,score);quick(ms);if(location.pathname==='/player')mountain(ms,score)
 $('summary').textContent=ms.filter(m=>m.result==='Win').length+' wins · '+ms.filter(m=>m.result==='Loss').length+' losses · '+t.rounds+' rounds'
 $('cards').innerHTML=[['Aim','45%',aim(t),(100*t.headHits/(t.hits||1)).toFixed(1)+'% head hits','#c1fa78'],['First blood','30%',opening(t),t.firstKills+' opening kills in '+t.rounds+' rounds','#83d9ff'],['Consistency','25%',stable,sd.toFixed(1)+' points standard deviation','#c0a6ff']].map(([title,w,v,desc,c])=>`<article style="--c:${c}"><div class=row><h2>${title}</h2><small class=push>${w} weight</small></div><div class=number style="color:var(--c)">${Math.round(v)} <small>/ 100</small></div><small>${desc}</small><progress value="${v}" max=100></progress></article>`).join('')
 $('chart').replaceChildren()
@@ -143,7 +157,7 @@ let scores=all.slice(n-1).map((_,i)=>calculate(all.slice(i,i+n)).score)
 $('latest').textContent=rank(all.at(-1).tier)
 $('peak').textContent=rank(Math.max(...ms.map(m=>m.tier)))
 $('position').textContent=scores.length>1?'#'+(1+scores.filter(v=>v>score).length)+' of '+scores.length+' windows':'Select fewer games'
-if(!matchMedia('(prefers-reduced-motion: reduce)').matches)$('score').animate([{opacity:0,transform:'translateY(15px)'},{opacity:1,transform:'none'}],500)
+if(!reduced())$('score').animate([{opacity:0,transform:'translateY(15px)'},{opacity:1,transform:'none'}],500)
 }
 function jump(){document.querySelector('main').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})}
 function showPlayer(p){profile=p;n=25;$('notice').textContent='';render();jump()}
@@ -176,7 +190,7 @@ async function playerPage(){
 }
 if(location.protocol!=='file:')fetch('/status').then(r=>r.json()).then(s=>{
 if(s.ready){$('oauth').hidden=false;$('availability').textContent='Choose your shard. Syncing may take a minute.'}
-if(s.player){me=s.player;$('manage').hidden=false;$('loginButton').textContent=me;if(location.search.includes('mine'))searchPlayer(me)}
+if(s.player){document.querySelector('#mode option[value=sync]').hidden=false;me=s.player;$('manage').hidden=false;$('loginButton').textContent=me;if(location.search.includes('mine'))searchPlayer(me)}
 }).catch(()=>{})
 if(location.search.includes('failed'))$('notice').textContent='Sync failed. Check region and competitive history or retry later.'
 if(location.pathname==='/player')playerPage()
@@ -187,10 +201,25 @@ else render()
 const motionPreference=matchMedia('(prefers-reduced-motion: reduce)')
 function syncMotion(){
  const art=document.querySelector('#art')
- if(motionPreference.matches || document.hidden)art.pauseAnimations()
+ document.body.classList.toggle('asleep',document.hidden)
+ if(reduced() || document.hidden)art.pauseAnimations()
  else art.unpauseAnimations()
 }
 motionPreference.addEventListener('change',syncMotion)
 document.addEventListener('visibilitychange',syncMotion)
 syncMotion()
+</script>
+
+<script>
+function eco(on){
+ document.body.classList.toggle('eco',on)
+ $('power').setAttribute('aria-pressed',String(on))
+ $('power').textContent='Eco mode · '+(on?'On':'Off')
+ syncMotion()
+}
+try{if(location.search.includes('desktop=1')&&localStorage.ksEco==null)localStorage.ksEco='yes'}catch{}
+try{eco(localStorage.ksEco==='yes'||(localStorage.ksEco==null&&location.search.includes('desktop=1')))}catch{}
+$('power').onclick=()=>{eco(!document.body.classList.contains('eco'));try{localStorage.ksEco=document.body.classList.contains('eco')?'yes':'no'}catch{}}
+if(location.hash==='#session')tool('sessionView')
+if(location.hash==='#leaderboard')tool('board')
 </script>

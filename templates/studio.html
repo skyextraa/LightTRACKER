@@ -1,0 +1,297 @@
+<style>
+#mobileActions{display:none}
+@media(max-width:900px){ #mobileActions{display:flex;justify-content:center;gap:10px}}
+#recentForm{display:flex;align-items:center;gap:7px;padding:4px 0 16px;overflow:auto}
+#recentForm button{border:0;border-radius:7px;padding:8px 10px;animation:deal .42s both}
+#recentForm small{min-width:max-content;margin-right:auto}
+@keyframes deal{from{opacity:0;transform:translateY(8px) rotateX(75deg)}}
+@media(max-width:550px){ #recentForm{gap:4px}#recentForm button{padding:8px 6px;font-size:12px}#recentForm small{font-size:12px}}
+@media(max-width:380px){nav{justify-content:center}nav .brand img{width:29px;height:29px}nav button{padding:7px}nav .brand strong{font-size:14px}}
+
+#tools{display:flex;gap:6px;margin:16px 0;flex-wrap:wrap}
+#tools button{flex:1;white-space:nowrap}
+#quick,.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:16px 0}
+.tile{border:1px solid #33333e;border-radius:14px;padding:15px;background:linear-gradient(125deg,#21232d,#17171e);animation:rise .42s both}
+.tile b{font-size:clamp(19px,2.3vw,31px);display:block;margin-top:5px;letter-spacing:-.6px}
+#studio{width:min(900px,96%);max-height:91dvh;padding:clamp(14px,3vw,32px);background:#101018;overscroll-behavior:contain}
+#studio[open]{animation:enter .36s cubic-bezier(.2,.8,.3,1)}
+@keyframes enter{from{opacity:0;transform:translateY(42px) scale(.97)}}
+#studio::backdrop{background:#04050ae0}
+#studio h2{font-size:clamp(21px,3vw,30px);letter-spacing:-1px}
+#studio .row{flex-wrap:wrap;margin:12px 0}
+#studio section{margin-top:20px}
+#studio th{color:#bec2ce}
+#studio table{font-variant-numeric:tabular-nums}
+#studio td,#studio th{padding:13px 8px}
+#studio td:first-child{color:var(--green);font-weight:bold}
+#studio tr{animation:rise .35s both}
+#studio tr:hover{background:#232432}
+#studio input{cursor:text}
+#studio .close{border-radius:50%;padding:8px 12px}
+#entry{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0}
+#entry label{min-width:0;color:#bfc1cc;font-size:13px}
+#entry input,#entry select{margin-top:6px;width:100%;padding:10px}
+#clock{font:700 32px monospace;color:var(--green)}
+#log{max-height:270px}
+#studio .meter{width:80px;height:5px;background:#373743;display:block;margin-top:6px;border-radius:5px;overflow:hidden}
+.meter span{display:block;background:#baff80;height:100%;transform-origin:left;animation:fillBar .6s both}
+@keyframes fillBar{from{transform:scaleX(0)}}
+#power[aria-pressed=true]{color:var(--green)}
+body.eco *,body.eco *::before,body.eco *::after{animation:none!important;transition:none!important}
+body.eco #art,.asleep #art{visibility:hidden}
+body.eco .brand img,body.eco footer img{display:none}
+body.eco #landing{min-height:auto;padding-block:50px}
+body.eco .hero canvas{display:none}
+body.eco #landing h1{font-size:48px}
+body.asleep *{animation-play-state:paused!important}
+#studio.compact{max-width:560px}
+#studio.compact #log,#studio.compact #sessionHelp{display:none}
+#studio.compact .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:900px){
+nav{height:auto;padding:12px 0;flex-wrap:wrap;gap:6px}nav .link{display:none}
+#quick,.tiles,#entry{grid-template-columns:repeat(2,minmax(0,1fr))}
+.tile{padding:11px}#tools{display:grid;grid-template-columns:1fr 1fr}
+#studio .row{gap:7px}#studio select{max-width:100%}
+#studio td,#studio th{font-size:13px}
+#tabs{display:flex;flex-wrap:wrap}#nameTitle{overflow-wrap:anywhere}
+}
+@media(max-width:550px){
+nav .brand{font-size:16px;gap:4px}nav .brand img{width:38px;height:38px}
+nav button{font-size:12px;padding:9px}#loginButton{max-width:120px;overflow:hidden;text-overflow:ellipsis}
+#studio{margin:auto}#studio h2{max-width:80%}
+#studio .tile small{font-size:12px}#studio .tile b{font-size:18px}
+#tools button{padding:10px 5px;font-size:13px}
+#landing{padding-bottom:245px}#lookup{padding-left:13px}#lookup input{padding:8px}
+#landing .label{letter-spacing:1px}
+#vista #art{right:-105px}
+#identity h1{font-size:25px}
+#points button{height:40px}
+}
+</style>
+<dialog id="studio" aria-labelledby="toolTitle">
+<div class="row"><span class="label">KAWAI STATS</span><button class="close push" aria-label="Close panel" onclick="studio.close()">✕</button></div>
+<h2 id="toolTitle"></h2>
+<section id="board" hidden>
+<div class="row"><select id="region" aria-label="Region">
+<option value="ap">Asia Pacific</option><option value="na">North America</option><option value="eu">Europe</option><option value="kr">Korea</option><option value="br">Brazil</option><option value="latam">Latin America</option></select>
+<button id="reloadBoard">Refresh</button></div>
+<p id="boardState" role="status"></p>
+<div class="tiles" id="leaders"></div>
+<div class="scroll" id="standings"></div>
+</section>
+<section id="loadout" hidden>
+<p id="owner"></p>
+<div class="row"><button id="agents">Agents</button><button id="weapons">Weapons</button><select class="push" aria-label="Filter stats by map" id="arena"></select></div>
+<div id="breakdown" class="scroll"></div>
+<p id="coverage"></p>
+</section>
+<section id="sessionView" hidden>
+<div class="row"><output id="clock">00:00:00</output><button class="push" id="compact">Compact</button></div>
+<p id="sessionHelp">Start a local log, enter completed games, or replay five sample matches. Signed-in owners can sync completed games while this panel is open.</p>
+<div class="row"><select id="mode" aria-label="Session mode"><option value="manual">Manual log</option><option value="demo">Demo replay</option><option value="sync" hidden>Riot sync</option></select><button id="run" class="primary">Start session</button><button id="erase">Clear</button></div>
+<p id="sessionStatus" role="status"></p>
+<div id="totals" class="tiles"></div>
+<form id="entry" hidden>
+<label>Map<input name="map" required maxlength="32" pattern=".*\S.*" placeholder="Ascent"></label>
+<label>Result<select name="result"><option>Win</option><option>Loss</option><option>Draw</option></select></label>
+</form>
+<div class="row"><button id="record" class="primary" type="submit" form="entry">Log match</button><button id="advance">Next demo match →</button><button id="undo">Undo last</button></div>
+<div id="log" class="scroll"></div>
+</section>
+</dialog>
+<script>
+const byId=id=>document.getElementById(id)
+const reduced=()=>document.body.classList.contains('eco')||matchMedia('(prefers-reduced-motion: reduce)').matches
+function tiles(id,items){
+ const box=byId(id);box.replaceChildren()
+ items.forEach(([title,value],i)=>{
+  const div=document.createElement('div');div.className='tile';div.style.animationDelay=i*45+'ms'
+  const label=document.createElement('small');label.textContent=title
+  const b=document.createElement('b');b.textContent=value
+  div.append(label,b);box.append(div)
+ })
+}
+function table(id,headers,rows,meter=-1){
+ const box=byId(id),grid=document.createElement('table')
+ const head=grid.createTHead().insertRow()
+ headers.forEach(h=>{const cell=document.createElement('th');cell.textContent=h;head.append(cell)})
+ const body=grid.createTBody()
+ const max=Math.max(1,...rows.map(r=>Number(r[meter])||0))
+ rows.forEach((r,i)=>{
+  const tr=body.insertRow();tr.style.animationDelay=Math.min(i,10)*23+'ms'
+  r.forEach((v,j)=>{
+   const cell=tr.insertCell();cell.textContent=v
+   if(meter===j){const bar=document.createElement('i');bar.className='meter';const inner=document.createElement('span');inner.style.width=100*v/max+'%';bar.append(inner);cell.append(bar)}
+  })
+ })
+ box.replaceChildren(grid)
+}
+const sum=(ms,k)=>ms.reduce((a,m)=>a+m[k],0)
+const kd=ms=>sum(ms,'deaths')?(sum(ms,'kills')/sum(ms,'deaths')).toFixed(2):sum(ms,'kills')+' / 0'
+const pct=(x,y)=>y?(100*x/y).toFixed(1)+'%':'—'
+const wins=ms=>ms.filter(m=>m.result==='Win').length
+function quick(ms){
+ const form=byId('recentForm')
+ const title=document.createElement('small')
+ title.textContent='Recent form'
+ form.replaceChildren(title)
+ ms.slice(-8).forEach((m,i)=>{
+  const btn=document.createElement('button')
+  btn.style.animationDelay=i*50+'ms'
+  btn.textContent=m.result[0]
+  btn.title=m.map+' · '+m.result+' · '+m.kills+'/'+m.deaths+'/'+m.assists
+  btn.setAttribute('aria-label',btn.title)
+  btn.style.color=m.result==='Win'?'#8dfac7':m.result==='Loss'?'#ff98ab':'#ddd'
+  btn.style.background=m.result==='Win'?'#14382e':m.result==='Loss'?'#42212e':'#30303c'
+  btn.onclick=()=>{
+   const index=Math.max(0,ms.length-8)+i
+   const dot=byId('points').children[index]
+   const target=dot?byId('vista'):byId('chart')
+   target.scrollIntoView({block:'center',behavior:reduced()?'instant':'smooth'})
+   ;(dot||target.children[index]).click()
+  }
+  form.append(btn)
+ })
+
+ tiles('quick',[['K/D',kd(ms)],['Win rate',pct(wins(ms),ms.length)],['Head hits',pct(sum(ms,'headHits'),sum(ms,'hits'))],['Opening kills',sum(ms,'firstKills')]])
+}
+function tool(id){
+ const d=byId('studio')
+ for(const k of ['board','loadout','sessionView'])byId(k).hidden=k!==id
+ d.classList.remove('compact')
+ byId('compact').textContent='Compact'
+ byId('toolTitle').textContent={board:'Regional leaderboard',loadout:'Agent & weapon stats',sessionView:'Kawai Session Tracker'}[id]
+ if(id==='board')leaderboard()
+ if(id==='loadout'){
+  const arena=byId('arena')
+  arena.replaceChildren(new Option('All maps',''),...[...new Set(profile.matches.slice(-n).map(m=>m.map))].map(x=>new Option(x,x)))
+  byId('owner').textContent=byId('subtitle').textContent+' · '+profile.player
+  breakdown(false)
+ }
+ if(id==='sessionView')sessionUI()
+ d.showModal();d.scrollTop=0
+ if(id==='sessionView')schedule()
+}
+let boardRequest=0
+async function leaderboard(){
+ const seq=++boardRequest,region=byId('region').value
+ byId('boardState').textContent='Loading standings…'
+ byId('leaders').replaceChildren();byId('standings').replaceChildren()
+ try{
+  const r=await fetch('/ladder?region='+region)
+  if(!r.ok)throw Error()
+  const data=await r.json()
+  if(seq!==boardRequest)return
+  const offset=byId('region').selectedIndex*7
+  const rows=data.demo?Array.from({length:20},(_,i)=>({place:i+1,name:['Echo','NeonSky','Bloom','Drift','Orchid','Kite','Nova','Comet','Frost','Yuki'][(i+offset)%10]+' #'+(100+offset+i),rr:1120-offset-17*i,wins:48+(offset+13*i)%65})):data.rows
+  byId('boardState').textContent=data.demo?'Demo standings · Fictional players and ratings. Riot access pending.':'Official Riot standings · '+data.act+' · Top '+rows.length
+  if(!rows.length)return
+  tiles('leaders',[['Top RR',rows[0].rr],['Most wins',Math.max(...rows.map(p=>p.wins))],['Players shown',rows.length],['Region',region.toUpperCase()]])
+  table('standings',['Place','Player','RR','Wins'],rows.map(p=>[p.place,p.name,p.rr,p.wins]),2)
+ }catch{if(seq===boardRequest)byId('boardState').textContent='Standings unavailable. Try refreshing later.'}
+}
+byId('region').onchange=byId('reloadBoard').onclick=leaderboard
+function breakdown(guns){
+ byId('agents').classList.toggle('active',!guns);byId('weapons').classList.toggle('active',guns)
+ const ms=profile.matches.slice(-n).filter(m=>!byId('arena').value||m.map===byId('arena').value)
+ const group=new Map()
+ for(const m of ms){
+  if(guns){
+   for(const [w,k] of Object.entries(m.weaponKills||{})){
+    if(!Number.isInteger(k)||k<=0)continue
+    const v=group.get(w)||[0,0];v[0]+=k;v[1]++;group.set(w,v)
+   }
+  }else if(typeof m.agent==='string'){if(!group.has(m.agent))group.set(m.agent,[]);group.get(m.agent).push(m)}
+ }
+ const total=[...group.values()].reduce((s,v)=>s+(guns?v[0]:v.length),0)
+ const rows=[...group].map(([name,v])=>guns?[name,v[0],pct(v[0],total),v[1]]:[name,v.length,pct(wins(v),v.length),kd(v),sum(v,'firstKills')]).sort((a,b)=>b[1]-a[1])
+ table('breakdown',guns?['Weapon','Kills','Share','Games with kills']:['Agent','Games','Win rate','K/D','First kills'],rows,1)
+ byId('coverage').textContent=!rows.length?'No breakdown available for these matches.':guns?'Share of recorded weapon kills. Abilities are excluded.':'Based on '+total+' games with agent data.'
+}
+byId('agents').onclick=()=>breakdown(false)
+byId('weapons').onclick=()=>breakdown(true)
+byId('arena').onchange=()=>breakdown(byId('weapons').classList.contains('active'))
+</script>
+<script>
+let runState=null,tick,poll,fetching=false
+try{const old=JSON.parse(localStorage.kawaiSession);if(old?.start&&Array.isArray(old.games)&&old.mode!=='sync')runState=old}catch{}
+function saveLog(){
+ try{if(runState&&runState.mode!=='sync')localStorage.kawaiSession=JSON.stringify(runState);else localStorage.removeItem('kawaiSession')}catch{}
+}
+for(const [key,label] of Object.entries({kills:'Kills',deaths:'Deaths',assists:'Assists',rounds:'Rounds',firstKills:'First kills',headHits:'Head hits',hits:'All hits'})){
+ let l=document.createElement('label');l.textContent=label
+ let input=document.createElement('input')
+ Object.assign(input,{type:'number',name:key,min:key==='rounds'?1:0,max:9999,required:true})
+ l.append(input);byId('entry').append(l)
+}
+function clock(){
+ const s=runState
+ const secs=s?Math.floor(Math.max(0,(s.end||Date.now())-s.start)/1000):0
+ byId('clock').textContent=[Math.floor(secs/3600),Math.floor(secs/60)%60,secs%60].map(v=>String(v).padStart(2,'0')).join(':')
+}
+function sessionUI(){
+ const s=runState,active=!!s&&!s.end,ms=s?.games||[],last=ms.at(-1)
+ clock()
+ byId('run').textContent=active?'End session':s?'New session':'Start session'
+ byId('mode').disabled=active
+ if(active)byId('mode').value=s.mode
+ byId('entry').hidden=byId('record').hidden=!active||s.mode!=='manual'
+ byId('advance').hidden=!active||s.mode!=='demo'||ms.length>=5
+ byId('undo').hidden=!active||!last||s.mode==='sync'
+ byId('erase').hidden=!s
+ byId('sessionStatus').textContent=!s?'No active session':(s.mode==='demo'?'Demo replay · ':s.mode==='manual'?'Local log · ':'Riot · ')+(active?'Recording':'Ended')+' · '+ms.length+' completed matches'
+ let streak=0
+ for(let i=ms.length-1;i>=0&&ms[i].result===last.result;i--)streak++
+ const history=s?.mode==='demo'?sample.matches.slice(0,25):[]
+ const current=history.concat(ms).slice(-25)
+ const score=current.length?calculate(current).score:null
+ const base=history.length?calculate(history).score:ms.length>1?calculate(ms.slice(0,1)).score:null
+ const delta=base===null?'—':(score>base?'+':'')+(score-base)
+ tiles('totals',[['Wins',wins(ms)+' / '+ms.length],['K/D',last?kd(ms):'—'],['Head hits',pct(sum(ms,'headHits'),sum(ms,'hits'))],['First kills',sum(ms,'firstKills')],['Streak',last?streak+' '+last.result:'—'],[current.length<20?'Score · provisional':'Kawai Score',score??'—'],[history.length?'Δ since start':'Δ vs first game',delta],['Latest rank',last?rank(last.tier):'—']])
+ table('log',['Map','Result','K / D / A','First kills','Rank'],ms.slice().reverse().map(m=>[m.map,m.result,[m.kills,m.deaths,m.assists].join(' / '),m.firstKills,rank(m.tier)]))
+}
+async function refreshSession(){
+ let s=runState
+ if(fetching||!s||s.end||s.mode!=='sync')return
+ fetching=true
+ try{
+  const since=s.games.length?s.games.at(-1).started+1:s.start
+  const r=await fetch('/session-matches?since='+since,{method:'POST',headers:{'X-Session':'refresh'}})
+  if(!r.ok)throw Error()
+  const data=await r.json()
+  if(runState!==s||s.end)return
+  if(data.player!==me)throw Error()
+  s.games.push(...data.matches.filter(m=>m.started>=since))
+  sessionUI()
+  byId('sessionStatus').textContent+=' · Updated '+new Date().toLocaleTimeString()
+ }catch{if(s===runState&&!s.end)byId('sessionStatus').textContent='Sync failed. Check sign-in. Retrying in two minutes.'}
+ finally{fetching=false}
+}
+function schedule(){
+ clearInterval(tick);clearInterval(poll)
+ if(document.hidden||!byId('studio').open||byId('sessionView').hidden||!runState||runState.end)return
+ clock();tick=setInterval(clock,1000)
+ if(runState.mode==='sync'){refreshSession();poll=setInterval(refreshSession,120000)}
+}
+byId('studio').addEventListener('close',schedule)
+document.addEventListener('visibilitychange',schedule)
+byId('run').onclick=()=>{
+ if(runState&&!runState.end)runState.end=Date.now()
+ else{
+  if(runState?.games.length&&!confirm('Replace the last session?'))return
+  runState={mode:byId('mode').value,start:Date.now(),games:[]}
+ }
+ saveLog();sessionUI();schedule()
+}
+byId('advance').onclick=()=>{runState.games.push(sample.matches[25+runState.games.length]);saveLog();sessionUI()}
+byId('erase').onclick=()=>{if(confirm('Clear this session?')){runState=null;saveLog();sessionUI();schedule()}}
+byId('undo').onclick=()=>{runState.games.pop();saveLog();sessionUI()}
+byId('compact').onclick=()=>{byId('compact').textContent=byId('studio').classList.toggle('compact')?'Expand':'Compact'}
+byId('entry').onsubmit=e=>{
+ e.preventDefault()
+ const m=Object.fromEntries(new FormData(e.target))
+ for(const k of Object.keys(m))if(!['map','result'].includes(k))m[k]=Number(m[k])
+ if(m.headHits>m.hits||m.firstKills>Math.min(m.rounds,m.kills)){byId('sessionStatus').textContent='Check head hits, first kills, rounds and kills.';return}
+ runState.games.push(m);e.target.reset();saveLog();sessionUI()
+}
+</script>
