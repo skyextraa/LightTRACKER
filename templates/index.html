@@ -73,8 +73,15 @@ nav .get-app{display:inline-flex;align-items:center;gap:7px;color:var(--green);b
 <dialog id=account><button style="float:right" onclick="account.close()">Close</button><h2>Riot account</h2><p id=availability>Riot Sign On requires a configured Python server and Riot approval. Try a demo profile below the search box.</p>
 <p><a href="/privacy">Privacy Policy</a> · <a href="/terms">Terms of Service</a> · <a href="/contact">Support</a></p>
 <form method=post action="/login" id=oauth hidden><select name=region aria-label=Region><option>na</option><option>eu</option><option>ap</option><option>kr</option><option>br</option><option>latam</option></select><p><label><input type=checkbox required name=publish value=yes> Publish my Riot ID and selected region on KawaiStats. This replaces my existing profile.</label></p>{% if config.MATCH_ACCESS %}<p><label><input type=checkbox name=stats value=yes> Also share recent competitive stats, act, player card and shared team results with other participating players on public profiles. Allow completed-match session tracking.</label></p>{% endif %}<p><label>Leaving stats disabled removes previously published match summaries.</label></p><button class=primary>Continue with Riot ↗</button></form>
+{% if sign_in_ready and session.get('uid') and session.get('player') %}
+<button id="editLook" class="primary">Customize my profile</button>
+<details id="pairAndroid"><summary>Link Android</summary>
+<p>Enter this private code only in KawaiStats on your phone. It expires in 5 minutes and allows editing your theme for 7 days.</p>
+<button id="androidcode">Get pairing code</button> <button id="androidunlink">Disconnect Android</button><output id="pairValue"></output>
+</details>{% endif %}
 <form method=post action="/logout" hidden id=manage><button type=button onclick="account.close();searchPlayer(me)">My stats</button> <button>Sign out</button> <button name=remove value=yes>Delete public profile</button></form></dialog>
-<section id=result hidden><a href="/">← New search</a><div id=message role=status></div></section><main>{% include 'ridge.html' %}<div class=row><div><h1 id=nameTitle></h1><p id=subtitle></p></div><div class="tabs push" id=tabs></div></div>
+{% include 'appearance.html' %}
+<section id=result hidden><div id=publicLook></div><a href="/">← New search</a><div id=message role=status></div></section><main>{% include 'ridge.html' %}<div class=row><div><h1 id=nameTitle></h1><p id=subtitle></p></div><div class="tabs push" id=tabs></div></div>
 {% include 'pass.html' %}
 <div id=tools>
 <button onclick="tool('loadout')">Agents &amp; weapons</button>
@@ -258,6 +265,7 @@ async function playerPage(){
     return
    }
    if(data.lookupOnly){
+    if(data.style)showLook($('publicLook'),data.style,0,data.player)
     $('message').textContent='Riot ID found · '+data.player+(data.region?' · '+data.region.toUpperCase()+' · Opted-in profile':' · Local account test')+' · Match history and Kawai Score are unavailable.'
     const btn=document.createElement('button')
     btn.textContent='View regional standings'
@@ -272,9 +280,15 @@ async function playerPage(){
   n=25
   document.title=profile.player+' · KawaiStats'
   render()
+  if(profile.style)showLook($('camera'),profile.style,profile.matches.at(-1)?.tier)
   $('message').textContent=''
   main.hidden=false
  }catch{$('message').textContent='Could not load the profile. Please retry.'}
+}
+if(location.search.includes('android=1')){
+ $('account').showModal()
+ if($('pairAndroid'))$('pairAndroid').open=true
+ else $('oauth').insertAdjacentHTML('beforeend','<input type=hidden name=android value=1>')
 }
 if(location.protocol!=='file:')fetch('/status').then(r=>r.json()).then(s=>{
 if(s.ready){$('oauth').hidden=false;$('availability').textContent='Choose your shard. Syncing may take a minute.'}

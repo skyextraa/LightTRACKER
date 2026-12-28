@@ -1,3 +1,4 @@
+import appearance
 import json, os, secrets, sqlite3, time
 from urllib.parse import urlencode, quote
 from pathlib import Path
@@ -79,7 +80,7 @@ def logo():
 @app.get('/player')
 @app.get('/')
 def home():
-    return render_template('index.html',guest_ready=ready or app.config.get('LOCAL_RIOT_TEST'))
+    return render_template('index.html',sign_in_ready=ready,guest_ready=ready or app.config.get('LOCAL_RIOT_TEST'))
 
 @app.get('/privacy')
 @app.get('/terms')
@@ -88,6 +89,10 @@ def legal():
     page=request.path[1:]
     titles={'privacy':'Privacy Policy','terms':'Terms of Service','contact':'Contact & support'}
     return render_template('legal.html',page=page,title=titles[page],ready=ready)
+
+@app.post('/appearance')
+def profile_appearance():
+    return appearance.handle(connect,query,ready)
 
 @app.get('/status')
 def status():
@@ -138,8 +143,12 @@ def profile():
     data=json.loads(row[0])
     if region!='auto' and data.get('region')!=region:
         return jsonify(error='No public profile in this region. Try All or check the Riot ID.'),404
+    with connect() as c:
+        style=appearance.read(c,query,uid)
     if not app.config['MATCH_ACCESS'] or not data.get('matches'):
-        return jsonify(player=data['player'],region=data['region'],lookupOnly=True)
+        return jsonify(player=data['player'],region=data['region'],lookupOnly=True,**({'style':style} if style else {}))
+    if style:
+        data['style']=style
     with connect() as c:
         team_table(c)
         attach_teammates(c,uid,data['matches'])
@@ -152,7 +161,7 @@ def login():
     publish=request.form.get('publish')=='yes'
     if not ready or remove==publish or (publish and shard not in ('na','eu','ap','kr','br','latam')):
         abort(400)
-    session.update(match_opt_in=app.config['MATCH_ACCESS'] and request.form.get('stats')=='yes',removing=remove,state=secrets.token_urlsafe(), region=shard, start=time.time())
+    session.update(android=request.form.get('android')=='1',match_opt_in=app.config['MATCH_ACCESS'] and request.form.get('stats')=='yes',removing=remove,state=secrets.token_urlsafe(), region=shard, start=time.time())
     return redirect('https://auth.riotgames.com/authorize?'+urlencode(dict(
         client_id=client, redirect_uri=callback,response_type='code',scope='openid',state=session['state'])))
 
@@ -332,6 +341,7 @@ def publish_profile(account,region,matches):
 
 @app.get('/callback')
 def complete():
+    android=session.pop('android',False)
     state=session.pop('state',None)
     if not ready or not state or request.args.get('state')!=state or time.time()-session['start']>600:
         abort(400)
@@ -345,6 +355,7 @@ def complete():
         account=me.json()
         if session.pop('removing',False):
             with connect() as c:
+                appearance.remove(c,query,account['puuid'])
                 clear_teams(c,account['puuid'])
                 query(c,'DELETE FROM profiles WHERE uid=?',(account['puuid'],))
             session.clear()
@@ -355,12 +366,13 @@ def complete():
             publish_profile(account,session['region'],[])
     except (requests.RequestException,ValueError,KeyError,TypeError,StopIteration,sqlite3.Error):
         return redirect('/?sync=failed')
-    return redirect('/?mine=1')
+    return redirect('/?android=1' if android else '/?mine=1')
 
 @app.post('/logout')
 def logout():
     if request.form.get('remove') and session.get('uid'):
         with connect() as c:
+            appearance.remove(c,query,session['uid'])
             clear_teams(c,session['uid'])
             query(c,'DELETE FROM profiles WHERE uid=?',(session['uid'],))
     session.clear()

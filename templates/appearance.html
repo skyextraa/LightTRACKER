@@ -1,0 +1,127 @@
+<style>
+.lookArt{--accent:#70efd0;position:relative;isolation:isolate;overflow:hidden;display:grid;place-items:center;min-height:156px;border-radius:18px;background:radial-gradient(ellipse at 70% 60%,color-mix(in srgb,var(--accent) 22%,#10111a),#10111a 78%)}
+.lookArt .sigil{width:114px;height:114px;position:relative;display:grid;place-items:center;color:var(--accent);transform:translate(var(--dx,0),var(--dy,0));transition:transform .22s ease-out;filter:drop-shadow(0 0 var(--halo) currentColor)}
+.lookArt .sigil:before,.lookArt .sigil:after{content:"";position:absolute;inset:3%;border:2px dashed currentColor;border-radius:50%;animation:lookSpin var(--period) linear infinite}
+.lookArt .sigil:after{inset:15%;animation-direction:reverse;border-style:solid;border-left-color:transparent}
+.lookArt .sigil b{font-size:42px;line-height:1}
+.lookArt[data-style=Cyber] .sigil:before,.lookArt[data-style=Cyber] .sigil:after{border-radius:12%;border-style:solid}
+.lookArt[data-style=Minimal] .sigil:before,.lookArt[data-style=Minimal] .sigil:after,.lookArt[data-style=Samurai] .sigil{display:none}
+.lookArt[data-style=Minimal] .sigil{background:center/70% no-repeat url(/logo.svg)}
+.lookArt[data-style=Samurai]{background:linear-gradient(90deg,#11111c,transparent),url(/pass-art.png) center 40%/cover}
+.lookArt[data-style=Samurai]:after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 35%,var(--accent),transparent 65%);opacity:.23;animation:lookSweep var(--period) infinite}
+#camera>.lookArt{position:absolute;inset:0;z-index:-1}
+#camera>.lookArt .sigil{position:absolute;right:14%;top:10%;width:145px;height:145px}
+#vista.themed #camera{isolation:isolate}
+#vista.themed #art{visibility:hidden}
+#vista.themed #currentRating,#vista.themed #totalScore{color:var(--accent)}
+#publicLook:empty{display:none}
+#appearanceDialog{width:min(520px,94vw);max-height:90dvh;background:#15151f;padding:22px;border-radius:22px;color:white}
+#appearanceDialog label{display:flex;gap:10px;align-items:center;margin:14px 0;justify-content:space-between}
+#appearanceDialog input,#appearanceDialog select{width:auto;max-width:60%;accent-color:#baff80}
+#appearanceDialog input[type=color]{width:70px;height:36px;padding:2px}
+#appearanceDialog input[type=checkbox]{width:20px;height:20px}
+#appearanceDialog .lookArt{justify-items:end;padding-right:9%;border:1px solid #ffffff21}
+#lookOwner{position:absolute;left:18px;top:40%;max-width:52%;overflow-wrap:anywhere;font-size:20px}
+#pairValue{display:block;font:700 18px monospace;user-select:all;color:var(--green);margin:12px 0}
+#lookChoices{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:14px}
+#lookChoices button{padding:11px 3px}
+#lookChoices [aria-pressed=true]{background:var(--green);color:#101116}
+@keyframes lookSpin{to{rotate:360deg}}
+@keyframes lookSweep{from{transform:translateX(-110%)}to{transform:translateX(110%)}}
+@media(max-width:600px){ #camera>.lookArt .sigil{right:3%;top:22%;width:76px;height:76px}}
+@media(prefers-reduced-motion:reduce){.lookArt *,.lookArt:after,.sigil:before,.sigil:after{animation:none!important;transition:none!important}}
+</style>
+{% if sign_in_ready and session.get('uid') and session.get('player') %}
+<dialog id="appearanceDialog">
+<button style="float:right" onclick="this.closest('dialog').close()">Close</button>
+<h2>Profile theme</h2>
+<p>Visitors see your saved theme on the web and Android.</p>
+<div id="lookPreview"></div>
+<div id="lookChoices"></div>
+<label>Use theme color<input id="autoColor" type="checkbox"></label>
+<label>Accent<input id="lookColor" type="color"></label>
+<label>Speed<select id="lookSpeed"><option>Slow</option><option>Normal</option><option>Fast</option></select></label>
+<label>Intensity<select id="lookIntensity"><option>Subtle</option><option>Balanced</option><option>Bold</option></select></label>
+<label>Pointer effects<input id="lookReact" type="checkbox"></label>
+<button id="saveLook" class="primary">Save public theme</button>
+<a id="viewLook">View my profile</a>
+<p role="status" id="lookNotice"></p>
+</dialog>
+{% endif %}
+<script>
+const lookModes=['Samurai','Radiant','Clutch','Cyber','Minimal','Auto rank']
+function showLook(host,s,tier,owner){
+ const i=s.mode==='Auto rank'?(tier>=24?1:tier>=18?3:tier>=15?0:tier>=12?2:4):lookModes.indexOf(s.mode)
+ const color=s.accent==='auto'?['#70efd0','#ffd079','#ff8995','#c49aff','#bbc9dd'][i]:s.accent
+ const art=document.createElement('div')
+ art.className='lookArt';art.dataset.style=lookModes[i]
+ art.style.setProperty('--accent',color)
+ art.style.setProperty('--halo',[3,9,17][s.intensity]+'px')
+ art.style.setProperty('--period',[16,9,5][s.speed]+'s')
+ art.innerHTML='<div aria-hidden="true" class="sigil"><b></b></div>'
+ art.querySelector('b').textContent=['','◇','+','V',''][i]
+ if(owner){const name=document.createElement('strong');name.id='lookOwner';name.textContent=owner;art.append(name)}
+ host.querySelector('.lookArt')?.remove()
+ const vista=host.closest('#vista')
+ if(vista){
+  vista.classList.toggle('themed',i!==0)
+  vista.style.setProperty('--accent','color-mix(in srgb,'+color+' 70%,white)')
+  if(i===0){
+   const svg=vista.querySelector('#art')
+   svg.style.setProperty('--aura',color)
+   svg.style.filter='saturate('+[.65,1,1.4][s.intensity]+')'
+   for(const a of svg.getAnimations({subtree:true}))a.playbackRate=[.65,1,1.45][s.speed]
+  }
+ }
+ if(!vista||i!==0)host.prepend(art)
+ const target=vista&&i===0?vista.querySelector('#art'):art
+ host.onpointermove=e=>{
+  if(!s.react||reduced())return
+  const r=host.getBoundingClientRect(),x=((e.clientX-r.left)/r.width-.5)*18+'px',y=((e.clientY-r.top)/r.height-.5)*14+'px'
+  if(target===art){art.style.setProperty('--dx',x);art.style.setProperty('--dy',y)}
+  else target.style.translate=x+' '+y
+ }
+ host.onpointerleave=()=>{target.style.translate='';art.style.removeProperty('--dx');art.style.removeProperty('--dy')}
+}
+{% if sign_in_ready and session.get('uid') and session.get('player') %}
+async function lookRequest(action,style){
+ const res=await fetch('/appearance',{method:'POST',headers:{'Content-Type':'application/json','X-Kawai':'appearance'},body:JSON.stringify({action,style})})
+ if(!res.ok)throw Error('Could not complete this request. Sign in again and retry.')
+ return res.json()
+}
+function setupLooks(){
+ const el=id=>document.getElementById(id)
+ let draft,user,tier
+ function preview(){
+  el('lookColor').disabled=el('autoColor').checked
+  draft.accent=el('autoColor').checked?'auto':el('lookColor').value
+  draft.speed=el('lookSpeed').selectedIndex;draft.intensity=el('lookIntensity').selectedIndex;draft.react=el('lookReact').checked
+  showLook(el('lookPreview'),draft,tier,user)
+  for(const b of el('lookChoices').children)b.setAttribute('aria-pressed',b.textContent===draft.mode)
+ }
+ for(const mode of lookModes){
+  const b=document.createElement('button');b.textContent=mode;b.onclick=()=>{draft.mode=mode;preview()};el('lookChoices').append(b)
+ }
+ for(const input of el('appearanceDialog').querySelectorAll('input,select'))input.oninput=preview
+ el('editLook').onclick=async()=>{
+  try{
+   const data=await lookRequest('read');draft=data.style;user=data.player;tier=data.tier
+   el('autoColor').checked=draft.accent==='auto';el('lookColor').value=draft.accent==='auto'?'#70efd0':draft.accent
+   el('lookSpeed').selectedIndex=draft.speed;el('lookIntensity').selectedIndex=draft.intensity;el('lookReact').checked=draft.react
+   el('viewLook').href='/player?id='+encodeURIComponent(user)+'&region='+data.region
+   el('lookNotice').textContent='';preview();el('account').close();el('appearanceDialog').showModal()
+  }catch(e){el('pairValue').textContent=e.message}
+ }
+ el('saveLook').onclick=async()=>{
+  try{await lookRequest('save',draft);el('lookNotice').textContent='Saved. Visitors can see your new theme.'
+   if(location.pathname==="/player"&&profile.player===user&&!el("vista").hidden)showLook(el("camera"),draft,tier)
+  }catch(e){el('lookNotice').textContent=e.message}
+ }
+ for(const action of ['code','unlink'])el('android'+action).onclick=async()=>{
+  try{const data=await lookRequest(action);el('pairValue').textContent=data.code||'Disconnected'}
+  catch(e){el('pairValue').textContent=e.message}
+ }
+}
+setupLooks()
+{% endif %}
+</script>

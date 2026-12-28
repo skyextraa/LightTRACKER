@@ -13,6 +13,7 @@
     }
   },
   "rewrites": [
+    {"source": "/appearance", "destination": "/api/index?_route=appearance"},
     {"source": "/pass-art.png", "destination": "/api/index?_route=pass-art.png"},
     {"source": "/example-card.png", "destination": "/api/index?_route=example-card.png"},
     {"source": "/act", "destination": "/api/index?_route=act"},
