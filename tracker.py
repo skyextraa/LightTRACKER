@@ -68,6 +68,10 @@ def pass_art():
 def example_card():
     return send_file('templates/example-card.png', mimetype='image/png')
 
+@app.get('/downloads/KawaiStats-Native-9-Setup.exe')
+def windows_installer():
+    return send_file('public/downloads/KawaiStats-Native-9-Setup.exe', as_attachment=True)
+
 @app.get('/logo.svg')
 def logo():
     return send_file('templates/logo.svg', mimetype='image/svg+xml')
